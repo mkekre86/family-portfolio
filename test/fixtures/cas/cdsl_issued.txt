@@ -1,0 +1,105 @@
+Central Depository Services (India) Limited सेंट्रल
+CONSOLIDATED ACCOUNT STATEMENT (CAS) FOR SECURITIES HELD IN DEMAT
+सीएएस Statement for the period from 01-Aug-2026 to 31-Aug-2026 अवधि
+In the single name of
+ASHA VERMA ( PAN :ABCDE1234F )
+Grand Total 5,700.00
+
+Account Details
+ASHA VERMA PAN: ABCDE1234F
+CDSL Demat Accounts
+DP Name : DEMO BROKING LIMITED DP ID : 12081600 CLIENT ID : 12345678
+Email Id : hidden@example.com Mobile No : XXXXXX1234 BO Sub Status : Individual - Minor
+BSDA : YES Nominee : Not Registered RGESS : NO
+NSDL Demat Accounts
+DP Name : SAMPLE SECURITIES LIMITED DP ID : IN300999 CLIENT ID : 87654321
+Email Id : hidden@example.com Mobile No : XXXXXX1234 Account Status : Active
+MF Folios
+AMC Name : Sample Mutual Fund
+Scheme Name : Sample Flexi Cap Fund - Growth Scheme Code : SMPL1
+Folio No : 1/23 Mode of Holding : Single Email id : hidden@example.com
+ISIN : INF000S01039 UCC : MFSMPL RTA : CAMS
+AMC Name : Sample Mutual Fund
+Scheme Name : Sample Closed Ended Fund - Growth
+Scheme Code : SMPL2
+Folio No : 2/34 Mode of Holding : Single Email id : hidden@example.com
+ISIN : NA UCC : MFSMPL RTA : CAMS
+
+ASHA VERMA PAN: ABCDE1234F
+Joint A/C Holder: RAVI VERMA
+MF Folios
+AMC Name : Demo Mutual Fund
+Scheme Name : Demo Liquid Fund - Growth Scheme Code : DEMO1
+Mode of Holding : Joint or Survivor
+Folio No : 3/45 Email id : hidden@example.com
+ISIN : INF000D01025 UCC : MFDEMO RTA : KFIN
+
+DEMAT ACCOUNTS HELD WITH CDSL सीडीएसएल
+DP Name : DP नाम: DEMO BROKING LIMITED DEMO BROKING LIMITED BO ID : BO ID: 1208160012345678 1208160012345678
+
+STATEMENT OF TRANSACTIONS FOR THE PERIOD FROM 01-08-2026 TO 31-08-2026
+
+ISIN ISIN Security Security Date Credit Debit
+
+INE000B01019 SAMPLE POWER 01-08-2026 2.000 0.000 -- 12.000 0
+
+31-08-2026 को HOLDING STATEMENT AS ON 31-08-2026 को
+
+ISIN ISIN Security Current Free Market Price Value
+
+SAMPLE POWER LIMITED #
+INE000B01019 EQUITY SHARES OF 12.000 -- -- -- 12.000 250.00 3,000.00
+RS. 10/-
+
+SAMPLE MUTUAL FUND -
+INF000S01047 5.000 -- -- -- 5.000 100.00 500.00
+NIFTY ETF
+
+ISIN ISIN Security Date Balance Description Pending Demat Pending Remat
+
+LOCKED SHARES
+INE000L01011 01-08-2026 LOCKIN 1.000 0.000 0.000
+LIMITED
+
+Portfolio Value ` 3,500.00 as on 31-08-2026
+
+DEMAT ACCOUNTS HELD WITH NSDL एनएसडीएल
+DP Name : DP नाम: SAMPLE SECURITIES LIMITED SAMPLE SECURITIES LIMITED DP ID: IN30099987654321 IN30099987654321
+
+31-08-2026 को HOLDING STATEMENT AS ON 31-08-2026 को
+
+ISIN Security Free Market Price Value
+
+SAMPLE BONDS
+5 -- -- -- --
+INE000C01017 LIMITED 7.5% 5 200 1,000.00
+-- -- -- -- --
+SERIES A
+
+Portfolio Value ` 1,000.00 as on 31-08-2026
+Page 1 of 2
+
+MUTUAL FUND UNITS HELD WITH RTA
+MUTUAL FUND UNITS HELD AS ON 31-08-2026 को
+
+Scheme Name ISIN Folio No. Closing Units NAV Invested Valuation Unrealised Loss(%)
+
+Sample Flexi
+Cap Fund INF000S01039 1/23 10.000 50.00 400.00 500.00 100.00 25.00
+Growth
+
+Sample Closed
+NA
+Ended 2/34 4.000 25.00 50.00 100.00 50.00 100.00
+NA
+Fund Growth
+
+Grand Total 450.00 600.00
+
+MUTUAL FUND UNITS HELD AS ON 31-08-2026 को
+
+Demo Liquid
+Fund INF000D01025 3/45 2.000 300.00 500.00 600.00 100.00 20.00
+Growth
+
+Grand Total 500.00 600.00

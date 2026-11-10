@@ -56,4 +56,4 @@ Upload → `pipeline.js` (validate, hash) → `worker.js` (pdf.js extraction plu
 ## Known limitations
 
 - `Family_Portfolio_Tracker_v2.xlsx` was not available when this was built. The Excel import's column names and the starter-goal costs (`insertStarterGoals` in `routes/system.js`) are assumptions to verify against the workbook.
-- The CAS adapters have only run against synthetic layouts. Try real statements with `npm run test:private` and adjust the regexes in `server/import/adapters/` as needed.
+- The CDSL-issued layout (`adapters/cdslStatement.js`) has been checked against real statements. The other CAS adapters have only run against synthetic layouts. `parse.js` rejects real NSDL-issued statements until a sample confirms that layout; `adapters/nsdl.js` only knows a synthetic one. Try real statements with `npm run test:private` and adjust the regexes in `server/import/adapters/` as needed.

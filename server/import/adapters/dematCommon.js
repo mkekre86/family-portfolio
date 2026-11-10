@@ -1,5 +1,6 @@
 // Shared parser for the NSDL and CDSL consolidated statements, which differ mainly in account IDs.
 import { DATE, NUM, PAN, accountFor, allLines, checkTotal, checkValue, investorsFrom, last4, panLast4, parseDate, parseNum } from '../common.js';
+import { BOND_NAME } from '../classify.js';
 
 const RE = {
   period: new RegExp(`period from\\s+(${DATE})\\s+to\\s+(${DATE})`, 'i'),
@@ -14,10 +15,10 @@ const RE = {
   total: new RegExp(`^Total (?:Portfolio )?Value\\s*:?\\s*(?:INR\\s*)?(${NUM})\\s*$`, 'i'),
 };
 
-function hintFor(isin, name) {
+export function hintFor(isin, name) {
   if (/ETF|BEES/i.test(name)) return 'ETF';
   if (isin.startsWith('INF')) return null;
-  return /bond|debenture|ncd/i.test(name) ? 'Bonds' : 'Direct Equity';
+  return /^IN[0-8]/.test(isin) || BOND_NAME.test(name) ? 'Bonds' : 'Direct Equity';
 }
 
 /** `accountIdRegex` must capture the full demat identifier in group 1 (and 2 if split in two). */

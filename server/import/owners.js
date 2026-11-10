@@ -39,7 +39,7 @@ export function resolveOwners(db, batchId) {
     }
     const holders = holdersOf(r);
     const first = holders[0] ?? { name: 'Unknown holder', panLast4: null };
-    const key = outcome.needsItem === 'unmapped' ? `person:${panKey(first)}` : `account:${r.account_hash}`;
+    const key = outcome.needsItem === 'unmapped' && holders.length ? `person:${panKey(first)}` : `account:${r.account_hash}`;
     if (!groups.has(key)) groups.set(key, { kind: outcome.needsItem, suggested: outcome.suggested ?? null, record: r, holders, ids: [] });
     groups.get(key).ids.push(r.id);
   }
@@ -47,8 +47,8 @@ export function resolveOwners(db, batchId) {
   const minorMember = db.prepare("SELECT id FROM member WHERE is_minor = 1 AND is_active = 1 ORDER BY id LIMIT 1").get()?.id ?? null;
   const insert = db.prepare(`INSERT INTO import_review_item (batch_id, item_type, import_record_ids, proposal, reason) VALUES (?, 'unmapped_owner', ?, ?, ?)`);
   for (const g of groups.values()) {
-    const who = g.holders.map((h) => `${h.name}${h.panLast4 ? ` (PAN …${h.panLast4})` : ''}${h.role === 'guardian' ? ' [guardian]' : ''}`).join(', ');
     const where = `${g.record.provider ?? 'Account'} ••${g.record.account_last4 ?? ''}`;
+    const who = g.holders.map((h) => `${h.name}${h.panLast4 ? ` (PAN …${h.panLast4})` : ''}${h.role === 'guardian' ? ' [guardian]' : ''}`).join(', ') || where;
     const reason = {
       minor: `${where} is a minor's account held with a guardian, so it can't be matched by PAN. Choose the child it belongs to.`,
       joint: `${where} is held jointly by ${who}. It defaults to the first holder, or you can choose Joint.`,
@@ -67,6 +67,7 @@ export function resolveOwners(db, batchId) {
 export function ownerRuleFor(kind, record) {
   if (kind === 'minor' || kind === 'joint') return { match_type: 'account', match_value: record.account_hash };
   const first = holdersOf(record)[0];
+  if (!first) return { match_type: 'account', match_value: record.account_hash };
   if (first?.panLast4) return { match_type: 'pan', match_value: panKey(first) };
   return { match_type: 'name', match_value: normaliseName(first?.name) };
 }

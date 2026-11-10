@@ -1,0 +1,161 @@
+{
+  "format": "CDSL_CAS",
+  "layoutVersion": "cdsl-issued-1",
+  "statementDate": "2026-08-31",
+  "periodFrom": "2026-08-01",
+  "periodTo": "2026-08-31",
+  "investors": [
+    {
+      "name": "ASHA VERMA",
+      "panLast4": "234F"
+    }
+  ],
+  "accounts": [
+    {
+      "kind": "demat",
+      "identifier": "1208160012345678",
+      "last4": "5678",
+      "provider": "DEMO BROKING LIMITED",
+      "holders": [
+        {
+          "name": "ASHA VERMA",
+          "panLast4": "234F",
+          "role": "first"
+        }
+      ],
+      "isMinor": true,
+      "holdings": [
+        {
+          "isin": "INE000B01019",
+          "schemeCode": null,
+          "name": "SAMPLE POWER LIMITED # EQUITY SHARES OF RS. 10/-",
+          "instrumentHint": "Direct Equity",
+          "units": 12,
+          "price": 250,
+          "value": 3000,
+          "transactions": []
+        },
+        {
+          "isin": "INF000S01047",
+          "schemeCode": null,
+          "name": "SAMPLE MUTUAL FUND - NIFTY ETF",
+          "instrumentHint": "ETF",
+          "units": 5,
+          "price": 100,
+          "value": 500,
+          "transactions": []
+        }
+      ]
+    },
+    {
+      "kind": "demat",
+      "identifier": "IN30099987654321",
+      "last4": "4321",
+      "provider": "SAMPLE SECURITIES LIMITED",
+      "holders": [
+        {
+          "name": "ASHA VERMA",
+          "panLast4": "234F",
+          "role": "first"
+        }
+      ],
+      "isMinor": false,
+      "holdings": [
+        {
+          "isin": "INE000C01017",
+          "schemeCode": null,
+          "name": "SAMPLE BONDS LIMITED 7.5% SERIES A",
+          "instrumentHint": "Bonds",
+          "units": 5,
+          "price": 200,
+          "value": 1000,
+          "transactions": []
+        }
+      ]
+    },
+    {
+      "kind": "folio",
+      "identifier": "1/23",
+      "last4": "123",
+      "provider": "Sample Mutual Fund",
+      "holders": [
+        {
+          "name": "ASHA VERMA",
+          "panLast4": "234F",
+          "role": "first"
+        }
+      ],
+      "isMinor": false,
+      "holdings": [
+        {
+          "isin": "INF000S01039",
+          "schemeCode": null,
+          "name": "Sample Flexi Cap Fund Growth",
+          "instrumentHint": null,
+          "units": 10,
+          "price": 50,
+          "value": 500,
+          "transactions": []
+        }
+      ]
+    },
+    {
+      "kind": "folio",
+      "identifier": "2/34",
+      "last4": "234",
+      "provider": "Sample Mutual Fund",
+      "holders": [
+        {
+          "name": "ASHA VERMA",
+          "panLast4": "234F",
+          "role": "first"
+        }
+      ],
+      "isMinor": false,
+      "holdings": [
+        {
+          "isin": null,
+          "schemeCode": "SMPL2",
+          "name": "Sample Closed Ended Fund - Growth",
+          "instrumentHint": null,
+          "units": 4,
+          "price": 25,
+          "value": 100,
+          "transactions": []
+        }
+      ]
+    },
+    {
+      "kind": "folio",
+      "identifier": "3/45",
+      "last4": "345",
+      "provider": "Demo Mutual Fund",
+      "holders": [
+        {
+          "name": "ASHA VERMA",
+          "panLast4": "234F",
+          "role": "first"
+        },
+        {
+          "name": "RAVI VERMA",
+          "panLast4": null,
+          "role": "second"
+        }
+      ],
+      "isMinor": false,
+      "holdings": [
+        {
+          "isin": "INF000D01025",
+          "schemeCode": null,
+          "name": "Demo Liquid Fund Growth",
+          "instrumentHint": null,
+          "units": 2,
+          "price": 300,
+          "value": 600,
+          "transactions": []
+        }
+      ]
+    }
+  ],
+  "warnings": []
+}

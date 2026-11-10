@@ -6,7 +6,7 @@ A small, private app for tracking your family's money and goals over time. It ru
 - Assign every rupee to a goal, such as retirement, education or an emergency fund.
 - Take snapshots and watch net worth and goal funding change over the years.
 - Follow monthly, quarterly and annual review checklists, and keep a journal of decisions.
-- Import CAS statements (PDF) from CAMS, KFintech, NSDL and CDSL.
+- Import CAS statements (PDF) from CAMS, KFintech and CDSL. Statements issued by NSDL are rejected for now.
 
 The app computes and displays. It does not give investment advice.
 

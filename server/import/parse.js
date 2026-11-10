@@ -10,9 +10,17 @@ export const SUPPORTED_FORMATS = ADAPTERS.map((a) => a.format);
 
 export class UnrecognisedFormat extends Error {}
 
+// NSDL's own statement has a different layout. Without a real sample to confirm it, importing it could give wrong numbers.
+function isIssuedByNsdl(pages) {
+  const firstPage = (pages[0] ?? []).join('\n');
+  if (/Central Depository Services \(India\) Limited/i.test(firstPage)) return false;
+  return /National Securities Depository Limited/i.test(firstPage) || /ISIN \/ Stock Symbol|ISIN Description/i.test(pages.flat().join('\n'));
+}
+
 const unrecognised = () => new UnrecognisedFormat(`Unrecognised statement format. Supported formats: ${SUPPORTED_FORMATS.join(', ')}`);
 
 export function parseStatement(pages) {
+  if (isIssuedByNsdl(pages)) throw new UnrecognisedFormat("Statements issued by NSDL can't be read yet. Please use a statement from CDSL, CAMS or KFintech.");
   const text = pages.flat().join('\n');
   const best = ADAPTERS.map((adapter) => ({ adapter, confidence: adapter.detect(text) }))
     .sort((a, b) => b.confidence - a.confidence)[0];

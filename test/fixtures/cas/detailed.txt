@@ -1,0 +1,31 @@
+Consolidated Account Statement
+01-Oct-2026 To 31-Oct-2026
+Demo Mutual Fund
+Folio No: 1001234567 / 01 PAN: ABCDE1234F
+ASHA VERMA
+D101-Demo Flexi Cap Fund - Direct Growth - ISIN: INF000D01017(Advisor: DIRECT) Registrar : CAMS
+Opening Unit Balance: 100.000
+05-Oct-2026 Purchase - SIP 10,000.00 50.000 200.0000 150.000
+05-Oct-2026 *** Stamp Duty *** 0.50
+Closing Unit Balance: 150.000 NAV on 31-Oct-2026: INR 210.0000 Valuation on 31-Oct-2026: INR 31,500.00
+D102-Demo Liquid Fund - Direct Growth - ISIN: INF000D01025(Advisor: DIRECT) Registrar : CAMS
+Opening Unit Balance: 20.000
+Closing Unit Balance: 20.000 NAV on 31-Oct-2026: INR 3,000.0000 Valuation on 31-Oct-2026: INR 60,000.00
+Sample Mutual Fund
+Folio No: 2002345678 PAN: ABCDE1234F
+ASHA VERMA
+S201-Sample Nifty 50 Index Fund - Direct - ISIN: INF000S01013(Advisor: DIRECT) Registrar : KFINTECH
+Opening Unit Balance: 500.000
+12-Oct-2026 Redemption (5,000.00) (100.000) 50.0000 400.000
+Closing Unit Balance: 400.000 NAV on 31-Oct-2026: INR 52.0000 Valuation on 31-Oct-2026: INR 20,800.00
+S202-Sample Balanced Advantage Fund - ISIN: INF000S01021(Advisor: DIRECT) Registrar : KFINTECH
+Opening Unit Balance: 10.000
+Closing Unit Balance: 10.000 NAV on 31-Oct-2026: INR 100.0000 Valuation on 31-Oct-2026: INR 1,000.00
+Example Mutual Fund
+Folio No: 3003456789 / 22 PAN: ABCDE1234F
+ASHA VERMA
+Joint Holder: RAVI VERMA PAN: PQRSX5678K
+E301-Example Corporate Bond Fund - ISIN: INF000E01019(Advisor: DIRECT) Registrar : CAMS
+Opening Unit Balance: 75.000
+Closing Unit Balance: 75.000 NAV on 31-Oct-2026: INR 40.0000 Valuation on 31-Oct-2026: INR 3,000.00
+Total Valuation: INR 1,16,300.00

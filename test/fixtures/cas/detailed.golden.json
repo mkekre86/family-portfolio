@@ -1,0 +1,148 @@
+{
+  "format": "CAMS_KFIN_DETAILED",
+  "layoutVersion": "cams-kfin-detailed-1",
+  "statementDate": "2026-10-31",
+  "periodFrom": "2026-10-01",
+  "periodTo": "2026-10-31",
+  "investors": [
+    {
+      "name": "ASHA VERMA",
+      "panLast4": "234F"
+    }
+  ],
+  "accounts": [
+    {
+      "kind": "folio",
+      "identifier": "1001234567 / 01",
+      "last4": "6701",
+      "provider": "Demo Mutual Fund",
+      "holders": [
+        {
+          "name": "ASHA VERMA",
+          "panLast4": "234F",
+          "role": "first"
+        }
+      ],
+      "isMinor": false,
+      "holdings": [
+        {
+          "isin": "INF000D01017",
+          "schemeCode": "D101",
+          "name": "Demo Flexi Cap Fund - Direct Growth",
+          "instrumentHint": null,
+          "units": 150,
+          "price": 210,
+          "value": 31500,
+          "transactions": [
+            {
+              "date": "2026-10-05",
+              "type": "SIP",
+              "amount": 10000,
+              "units": 50,
+              "price": 200,
+              "balanceUnits": 150,
+              "description": "Purchase - SIP"
+            },
+            {
+              "date": "2026-10-05",
+              "type": "STAMP_DUTY",
+              "amount": 0.5,
+              "units": 0,
+              "price": null,
+              "balanceUnits": null,
+              "description": "Stamp Duty"
+            }
+          ]
+        },
+        {
+          "isin": "INF000D01025",
+          "schemeCode": "D102",
+          "name": "Demo Liquid Fund - Direct Growth",
+          "instrumentHint": null,
+          "units": 20,
+          "price": 3000,
+          "value": 60000,
+          "transactions": []
+        }
+      ]
+    },
+    {
+      "kind": "folio",
+      "identifier": "2002345678",
+      "last4": "5678",
+      "provider": "Sample Mutual Fund",
+      "holders": [
+        {
+          "name": "ASHA VERMA",
+          "panLast4": "234F",
+          "role": "first"
+        }
+      ],
+      "isMinor": false,
+      "holdings": [
+        {
+          "isin": "INF000S01013",
+          "schemeCode": "S201",
+          "name": "Sample Nifty 50 Index Fund - Direct",
+          "instrumentHint": null,
+          "units": 400,
+          "price": 52,
+          "value": 20800,
+          "transactions": [
+            {
+              "date": "2026-10-12",
+              "type": "REDEMPTION",
+              "amount": -5000,
+              "units": -100,
+              "price": 50,
+              "balanceUnits": 400,
+              "description": "Redemption"
+            }
+          ]
+        },
+        {
+          "isin": "INF000S01021",
+          "schemeCode": "S202",
+          "name": "Sample Balanced Advantage Fund",
+          "instrumentHint": null,
+          "units": 10,
+          "price": 100,
+          "value": 1000,
+          "transactions": []
+        }
+      ]
+    },
+    {
+      "kind": "folio",
+      "identifier": "3003456789 / 22",
+      "last4": "8922",
+      "provider": "Example Mutual Fund",
+      "holders": [
+        {
+          "name": "ASHA VERMA",
+          "panLast4": "234F",
+          "role": "first"
+        },
+        {
+          "name": "RAVI VERMA",
+          "panLast4": "678K",
+          "role": "second"
+        }
+      ],
+      "isMinor": false,
+      "holdings": [
+        {
+          "isin": "INF000E01019",
+          "schemeCode": "E301",
+          "name": "Example Corporate Bond Fund",
+          "instrumentHint": null,
+          "units": 75,
+          "price": 40,
+          "value": 3000,
+          "transactions": []
+        }
+      ]
+    }
+  ],
+  "warnings": []
+}

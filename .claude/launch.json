@@ -1,0 +1,23 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "family-portfolio",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "server/index.js",
+        "--no-open"
+      ],
+      "port": 4810
+    },
+    {
+      "name": "family-portfolio-demo",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "FPT_PORT=4811 node server/index.js --demo --no-open"
+      ],
+      "port": 4811
+    }
+  ]
+}

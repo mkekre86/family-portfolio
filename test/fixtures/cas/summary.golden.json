@@ -1,0 +1,68 @@
+{
+  "format": "CAMS_KFIN_SUMMARY",
+  "layoutVersion": "cams-kfin-summary-1",
+  "statementDate": "2026-10-31",
+  "periodFrom": null,
+  "periodTo": "2026-10-31",
+  "investors": [
+    {
+      "name": "ASHA VERMA",
+      "panLast4": "234F"
+    }
+  ],
+  "accounts": [
+    {
+      "kind": "folio",
+      "identifier": "1001234567 / 01",
+      "last4": "6701",
+      "provider": "Demo Mutual Fund",
+      "holders": [
+        {
+          "name": "ASHA VERMA",
+          "panLast4": "234F",
+          "role": "first"
+        }
+      ],
+      "isMinor": false,
+      "holdings": [
+        {
+          "isin": "INF000D01017",
+          "schemeCode": "D101",
+          "name": "Demo Flexi Cap Fund - Direct Growth",
+          "instrumentHint": null,
+          "units": 150,
+          "price": 210,
+          "value": 31500,
+          "transactions": []
+        }
+      ]
+    },
+    {
+      "kind": "folio",
+      "identifier": "2002345678",
+      "last4": "5678",
+      "provider": "Sample Mutual Fund",
+      "holders": [
+        {
+          "name": "ASHA VERMA",
+          "panLast4": "234F",
+          "role": "first"
+        }
+      ],
+      "isMinor": false,
+      "holdings": [
+        {
+          "isin": "INF000S01013",
+          "schemeCode": "S201",
+          "name": "Sample Nifty 50 Index Fund - Direct",
+          "instrumentHint": null,
+          "units": 400,
+          "price": 52,
+          "value": 20800,
+          "transactions": []
+        }
+      ]
+    }
+  ],
+  "warnings": []
+}

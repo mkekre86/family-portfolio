@@ -1,0 +1,247 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { addGoal, addHolding, addInvestmentAccount, dashboard, memberId, must, startApp } from './helpers/server.js';
+
+const D = '2026-11-10';
+
+async function withApp(fn, opts) {
+  const app = await startApp(opts);
+  try { await fn(app); } finally { await app.close(); }
+}
+
+async function holdingWithValue(app, value, date = D) {
+  const acct = await addInvestmentAccount(app, 'Self');
+  const h = await addHolding(app, acct.id, 'Fund');
+  await must(app.post(`/holdings/${h.id}/valuations`, { asOfDate: date, value }));
+  return h;
+}
+
+test('AT-11 setup wizard runs once', () => withApp(async (app) => {
+  assert.equal((await app.get('/setup/status')).body.needsSetup, true);
+  await must(app.post('/setup', { householdName: 'H', members: [{ name: 'Self' }], loadStarterGoals: true }));
+  assert.equal((await app.get('/setup/status')).body.needsSetup, false);
+  assert.equal((await app.get('/goals')).body.length, 4);
+  assert.equal((await app.post('/setup', { householdName: 'H', members: [{ name: 'X' }] })).status, 409);
+}, { setup: false }));
+
+test('health reports version and schema', () => withApp(async (app) => {
+  const h = await must(app.get('/health'));
+  assert.equal(h.status, 'ok');
+  assert.equal(h.schemaVersion, 5);
+}));
+
+test('AT-2 units × NAV through the API, 100% earmarked', () => withApp(async (app) => {
+  const goal = await addGoal(app, 'Retirement');
+  const acct = await addInvestmentAccount(app, 'Self');
+  const h = await addHolding(app, acct.id, 'Fund', { valuation_mode: 'units_price' });
+  await must(app.post(`/holdings/${h.id}/valuations`, { asOfDate: D, units: 1250.5, price: 245.3 }));
+  await must(app.put(`/allocations/holding/${h.id}`, { effectiveFrom: D, splits: [{ goalId: goal.id, pct: 1 }] }));
+  const d = await dashboard(app, D);
+  assert.equal(d.summary.investments_total_paise, 30674765);
+  assert.equal(d.goals[0].earmarked_paise, 30674765);
+}));
+
+test('AT-3 annual commitments goal', () => withApp(async (app) => {
+  await must(app.post('/commitments', { item: 'Fees', category: 'School Fees', amount_per_payment_paise: 6000000, frequency: 'Quarterly' }));
+  await must(app.post('/insurance', { policy_type: 'Term Life', annual_premium_paise: 3000000 }));
+  await must(app.post('/insurance', { policy_type: 'Health - Individual', annual_premium_paise: 500000, is_employer_cover: 1, sum_insured_paise: 100 }));
+  await addGoal(app, 'Annual', { cost_mode: 'annual_commitments', target_year: null });
+  const d = await dashboard(app, D);
+  assert.equal(d.goals[0].cost_today_paise, 27000000);
+  assert.equal(d.summary.monthly_sinking_fund_paise, 2250000);
+  assert.equal(d.summary.health_cover_paise, 100);
+}));
+
+test('AT-4 over-allocation is rejected with 409', () => withApp(async (app) => {
+  const a = await addGoal(app, 'A');
+  const b = await addGoal(app, 'B');
+  const h = await holdingWithValue(app, 100);
+  const r = await app.put(`/allocations/holding/${h.id}`, { effectiveFrom: D, splits: [{ goalId: a.id, pct: 0.6 }, { goalId: b.id, pct: 0.5 }] });
+  assert.equal(r.status, 409);
+}));
+
+test('AT-5 changing an allocation keeps history', () => withApp(async (app) => {
+  const a = await addGoal(app, 'A');
+  const b = await addGoal(app, 'B');
+  const h = await holdingWithValue(app, 1000, '2026-01-01');
+  await must(app.put(`/allocations/holding/${h.id}`, { effectiveFrom: '2026-01-01', splits: [{ goalId: a.id, pct: 1 }] }));
+  await must(app.put(`/allocations/holding/${h.id}`, { effectiveFrom: '2026-12-01', splits: [{ goalId: b.id, pct: 1 }] }));
+  const old = app.db.prepare('SELECT effective_to FROM allocation WHERE goal_id = ?').get(a.id);
+  assert.equal(old.effective_to, '2026-11-30');
+  const earmark = (d, id) => d.goals.find((g) => g.goal_id === id).earmarked_paise;
+  const nov = await dashboard(app, '2026-11-15');
+  assert.equal(earmark(nov, a.id), 1000);
+  assert.equal(earmark(nov, b.id), 0);
+  const dec = await dashboard(app, '2026-12-15');
+  assert.equal(earmark(dec, a.id), 0);
+  assert.equal(earmark(dec, b.id), 1000);
+}));
+
+test('AT-6 snapshots stay frozen; backup is taken first', () => withApp(async (app) => {
+  const goal = await addGoal(app, 'G', { cost_today_paise: 100000 });
+  const before = app.backups().length;
+  const snap = await must(app.post('/snapshots', { asOfDate: D, label: 'Q4' }));
+  assert.equal(app.backups().length, before + 1);
+  const frozen = snap.goals[0].inflated_target_paise;
+  await must(app.put(`/goals/${goal.id}`, { inflation_rate: 0.12 }));
+  const again = await must(app.get(`/snapshots/${snap.snapshot.id}`));
+  assert.equal(again.goals[0].inflated_target_paise, frozen);
+  const live = await dashboard(app, D);
+  assert.notEqual(live.goals[0].inflated_target_paise, frozen);
+}));
+
+test('FR-14 replacing a snapshot needs confirmation and keeps review links', () => withApp(async (app) => {
+  const snap = await must(app.post('/snapshots', { asOfDate: D }));
+  const review = await must(app.post('/reviews', { review_type: 'quarterly', review_date: D, snapshot_id: snap.snapshot.id }));
+  assert.equal((await app.post('/snapshots', { asOfDate: D })).status, 409);
+  const replaced = await must(app.post('/snapshots', { asOfDate: D, replace: true }));
+  assert.equal((await must(app.get(`/reviews/${review.id}`))).snapshot_id, replaced.snapshot.id);
+}));
+
+test('AT-7 dashboard uses the latest value on or before the date', () => withApp(async (app) => {
+  const h = await holdingWithValue(app, 100, '2026-10-01');
+  await must(app.post(`/holdings/${h.id}/valuations`, { asOfDate: '2026-11-01', value: 200 }));
+  assert.equal((await dashboard(app, '2026-10-15')).summary.investments_total_paise, 100);
+}));
+
+test('FR-8 bulk save is all-or-nothing', () => withApp(async (app) => {
+  const bank = await must(app.post('/bank-accounts', { owner_member_id: memberId(app, 'Self'), bank_name: 'B', account_type: 'Savings', purpose: 'Other' }));
+  const bad = await app.post('/observations/bulk', { asOfDate: D, bank: [{ id: bank.id, balance: 500 }, { id: 9999, balance: 1 }] });
+  assert.equal(bad.status, 404);
+  assert.equal(app.db.prepare('SELECT COUNT(*) n FROM bank_balance').get().n, 0);
+  await must(app.post('/observations/bulk', { asOfDate: D, bank: [{ id: bank.id, balance: 500 }] }));
+  await must(app.post('/observations/bulk', { asOfDate: D, bank: [{ id: bank.id, balance: 700 }] }));
+  const rows = app.db.prepare('SELECT balance_paise FROM bank_balance').all();
+  assert.deepEqual(rows, [{ balance_paise: 700 }]);
+}));
+
+test('FR-5 validation reports fields; last4 is enforced', () => withApp(async (app) => {
+  const r = await app.post('/bank-accounts', { owner_member_id: memberId(app, 'Self'), bank_name: 'B', account_type: 'Savings', purpose: 'Other', account_last4: '123456789' });
+  assert.equal(r.status, 400);
+  assert.ok(r.body.error.fields.account_last4);
+  const g = await app.post('/goals', { name: 'X', tier: 'Tier 3 - Long term', priority: 'Important', inflation_rate: 0.9 });
+  assert.ok(g.body.error.fields.inflation_rate);
+}));
+
+test('FR-6 referenced member cannot be deleted', () => withApp(async (app) => {
+  const self = memberId(app, 'Self');
+  await must(app.post('/bank-accounts', { owner_member_id: self, bank_name: 'B', account_type: 'Savings', purpose: 'Other' }));
+  const r = await app.del(`/members/${self}`);
+  assert.equal(r.status, 409);
+  assert.equal(r.body.error.code, 'IN_USE');
+}));
+
+test('asset classes that calculations depend on are protected', () => withApp(async (app) => {
+  const id = app.db.prepare("SELECT id FROM lookup WHERE category = 'asset_class' AND value = 'Equity'").get().id;
+  assert.equal((await app.del(`/lookups/${id}`)).status, 409);
+}));
+
+test('closing a holding keeps its history', () => withApp(async (app) => {
+  const h = await holdingWithValue(app, 500, '2026-01-01');
+  await must(app.post(`/holdings/${h.id}/close`, { closedDate: '2026-06-01' }));
+  assert.equal((await dashboard(app, '2026-05-01')).summary.investments_total_paise, 500);
+  assert.equal((await dashboard(app, '2026-07-01')).summary.investments_total_paise, 0);
+}));
+
+test('AT-12 export JSON then restore gives identical figures', () => withApp(async (app) => {
+  const goal = await addGoal(app, 'G');
+  const h = await holdingWithValue(app, 12345);
+  await must(app.put(`/allocations/holding/${h.id}`, { effectiveFrom: D, splits: [{ goalId: goal.id, pct: 1 }] }));
+  await must(app.post('/snapshots', { asOfDate: D }));
+  const exported = (await app.get('/export/json')).text;
+  const before = await dashboard(app, D);
+
+  await withApp(async (empty) => {
+    const r = await empty.upload('/restore', { file: { buffer: Buffer.from(exported), name: 'x.json' }, confirm: 'RESTORE' });
+    assert.equal(r.status, 200);
+    const after = await dashboard(empty, D);
+    assert.deepEqual(after.summary, before.summary);
+    for (const t of ['goal', 'holding', 'allocation', 'snapshot', 'member', 'lookup']) {
+      assert.equal(empty.db.prepare(`SELECT COUNT(*) n FROM ${t}`).get().n, app.db.prepare(`SELECT COUNT(*) n FROM ${t}`).get().n, t);
+    }
+  }, { setup: false });
+}));
+
+test('FR-27 restore needs the typed word and a valid file', () => withApp(async (app) => {
+  const file = { buffer: Buffer.from('{}'), name: 'x.json' };
+  assert.equal((await app.upload('/restore', { file, confirm: 'no' })).status, 400);
+  assert.equal((await app.upload('/restore', { file, confirm: 'RESTORE' })).status, 400);
+}));
+
+test('restore from a .db backup', () => withApp(async (app) => {
+  await addGoal(app, 'Keep me');
+  const res = await fetch(`${app.base}/export/db`);
+  const buffer = Buffer.from(await res.arrayBuffer());
+  await withApp(async (empty) => {
+    const r = await empty.upload('/restore', { file: { buffer, name: 'x.db' }, confirm: 'RESTORE' });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.equal((await must(empty.get('/goals')))[0].name, 'Keep me');
+  }, { setup: false });
+}));
+
+test('FR-26 CSV export is a zip and never contains the salt', () => withApp(async (app) => {
+  const res = await fetch(`${app.base}/export/csv`);
+  const buffer = Buffer.from(await res.arrayBuffer());
+  assert.equal(buffer.subarray(0, 2).toString(), 'PK');
+  const salt = app.db.prepare("SELECT value FROM setting WHERE key = 'import_salt'").get().value;
+  assert.ok(!buffer.includes(salt));
+}));
+
+test('settings hide secrets', () => withApp(async (app) => {
+  const s = await must(app.get('/settings'));
+  assert.equal(s.import_salt, undefined);
+  assert.equal(s.pin_hash, undefined);
+  assert.equal((await app.put('/settings', { pin_hash: 'x' })).status, 400);
+}));
+
+test('NFR-9 LAN mode needs a PIN and locks out after 5 failures', () => withApp(async (app) => {
+  assert.equal((await app.put('/auth/lan', { enabled: true, pin: '12' })).status, 400);
+  await must(app.put('/auth/lan', { enabled: true, pin: '4321' }));
+  assert.equal((await app.get('/goals')).status, 401);
+  for (let i = 0; i < 5; i++) assert.equal((await app.post('/auth/login', { pin: '0000' })).status, 400);
+  assert.equal((await app.post('/auth/login', { pin: '4321' })).status, 429);
+}));
+
+test('cross-site writes are refused', () => withApp(async (app) => {
+  const res = await fetch(`${app.base}/goals`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'http://evil.example' }, body: '{}' });
+  assert.equal(res.status, 403);
+}));
+
+test('FR-21 review is built from templates and FR-31 cash flow reaches snapshots', () => withApp(async (app) => {
+  const r = await must(app.post('/reviews', { review_type: 'quarterly', review_date: D, period_label: '2026-Q4' }));
+  assert.equal(r.items.length, 4);
+  await must(app.put('/cash-flow/2026-11', { essential_expense_paise: 5000, other_expense_paise: 1000, incomes: [{ member_id: memberId(app, 'Self'), income_paise: 10000 }] }));
+  const snap = await must(app.post('/snapshots', { asOfDate: D }));
+  assert.equal(snap.summary.savings_rate, 0.4);
+}));
+
+test('Journey and compare are built from snapshots', () => withApp(async (app) => {
+  const h = await holdingWithValue(app, 100, '2026-01-01');
+  const a = await must(app.post('/snapshots', { asOfDate: '2026-01-01' }));
+  await must(app.post(`/holdings/${h.id}/valuations`, { asOfDate: '2026-04-01', value: 300 }));
+  const b = await must(app.post('/snapshots', { asOfDate: '2026-04-01' }));
+  const j = await must(app.get('/journey'));
+  assert.equal(j.points.length, 2);
+  assert.equal(j.table[0].change_paise, 200);
+  const c = await must(app.get(`/compare?a=${a.snapshot.id}&b=${b.snapshot.id}`));
+  assert.equal(c.summary.find((m) => m.metric === 'net_worth_paise').diff, 200);
+}));
+
+test('NFR-6 dashboard is fast with ten years of data', () => withApp(async (app) => {
+  const self = memberId(app, 'Self');
+  const now = new Date().toISOString();
+  const acct = await addInvestmentAccount(app, 'Self');
+  app.db.transaction(() => {
+    for (let i = 0; i < 200; i++) {
+      const id = app.db.prepare("INSERT INTO holding (investment_account_id, owner_member_id, instrument, name, asset_class, valuation_mode, created_at, updated_at) VALUES (?,?,'Equity MF',?,'Equity','manual',?,?)").run(acct.id, self, `H${i}`, now, now).lastInsertRowid;
+      for (let m = 0; m < 125; m++) {
+        const date = `${2016 + Math.floor(m / 12)}-${String((m % 12) + 1).padStart(2, '0')}-01`;
+        app.db.prepare("INSERT INTO holding_valuation (holding_id, as_of_date, value_paise, created_at) VALUES (?,?,?,?)").run(id, date, 1000 + m, now);
+      }
+    }
+  })();
+  const started = performance.now();
+  await must(app.get(`/dashboard?asOf=${D}`));
+  const ms = performance.now() - started;
+  assert.ok(ms < 500, `took ${ms} ms`);
+}));

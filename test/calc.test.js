@@ -1,0 +1,109 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as calc from '../server/calc.js';
+
+const D = '2026-11-10';
+const settings = { hybrid_equity_weight: '0.5', due_soon_days: '45', emergency_months: '6' };
+const goal = (over = {}) => ({
+  id: 1, name: 'G', tier: 'T', priority: 'P', status: 'active', cost_mode: 'manual',
+  cost_today_paise: 0, target_year: null, inflation_rate: 0.06, expected_return: 0.1,
+  target_equity_pct: null, ...over,
+});
+const emptyData = (over = {}) => ({
+  settings, banks: [], holdings: [], investmentAccounts: [], liabilities: [], goals: [],
+  allocations: [], sips: [], policies: [], commitments: [], perYear: { Quarterly: 4, Annual: 1 }, ...over,
+});
+
+test('AT-1 car replacement goal', () => {
+  const m = calc.goalMetrics(goal({ cost_today_paise: 120000000, target_year: 2031, expected_return: 0.08 }),
+    { earmarked: 0, equityEarmarked: 0, currentSip: 0, costToday: 120000000, year: 2026 });
+  assert.equal(m.years_left, 5);
+  assert.equal(Math.round(m.inflated_target_paise / 100), 1605871);
+  assert.ok(Math.abs(m.sip_needed_paise / 100 - 21855) <= 1, `sip ${m.sip_needed_paise / 100}`);
+  assert.equal(m.status, 'SIP shortfall');
+});
+
+test('AT-2 units × price, 100% earmarked', () => {
+  assert.equal(calc.valueFromUnits(1250.5, 245.3), 30674765);
+  const r = calc.computeDashboard(emptyData({
+    holdings: [{ id: 1, owner_name: 'Self', asset_class: 'Equity', observations: [{ as_of_date: D, value_paise: 30674765 }] }],
+    goals: [goal({ cost_today_paise: 100 })],
+    allocations: [{ asset_kind: 'holding', asset_id: 1, goal_id: 1, pct: 1, effective_from: D, effective_to: null }],
+  }), D);
+  assert.equal(r.goals[0].earmarked_paise, 30674765);
+  assert.equal(r.summary.unallocated_paise, 0);
+});
+
+test('AT-3 annual commitments exclude employer cover', () => {
+  const commitments = [{ is_active: 1, amount_per_payment_paise: 6000000, frequency: 'Quarterly' }];
+  const policies = [
+    { is_active: 1, is_employer_cover: 0, annual_premium_paise: 3000000 },
+    { is_active: 1, is_employer_cover: 1, annual_premium_paise: 9900000 },
+  ];
+  const total = calc.annualCommitmentsTotal(commitments, policies, { Quarterly: 4 });
+  assert.equal(total, 27000000);
+  assert.equal(total / 12, 2250000);
+});
+
+test('AT-5 allocation in force follows the effective dates', () => {
+  const rows = [
+    { goal_id: 1, effective_from: '2026-01-01', effective_to: '2026-11-30' },
+    { goal_id: 2, effective_from: '2026-12-01', effective_to: null },
+  ];
+  assert.deepEqual(calc.allocationsInForce(rows, '2026-11-15').map((r) => r.goal_id), [1]);
+  assert.deepEqual(calc.allocationsInForce(rows, '2026-12-15').map((r) => r.goal_id), [2]);
+  assert.deepEqual(calc.allocationsInForce(rows, '2026-11-30').map((r) => r.goal_id), [1]);
+});
+
+test('AT-7 uses the latest observation on or before the date', () => {
+  const obs = [{ as_of_date: '2026-10-01', value_paise: 1 }, { as_of_date: '2026-11-01', value_paise: 2 }];
+  assert.equal(calc.latestOnOrBefore(obs, '2026-10-15').value_paise, 1);
+  assert.equal(calc.latestOnOrBefore(obs, '2026-09-30'), null);
+});
+
+test('status ladder and r = 0 SIP', () => {
+  const base = { earmarked: 0, equityEarmarked: 0, currentSip: 0, year: 2026 };
+  assert.equal(calc.goalMetrics(goal(), { ...base, costToday: 0 }).status, 'Set target');
+  assert.equal(calc.goalMetrics(goal(), { ...base, costToday: 100, earmarked: 100 }).status, 'On track');
+  assert.equal(calc.goalMetrics(goal(), { ...base, costToday: 100 }).status, 'Shortfall – top up now');
+  assert.equal(calc.goalMetrics(goal({ target_year: 2027 }), { ...base, costToday: 100, currentSip: 1000 }).status, 'On track with SIP');
+  assert.equal(calc.sipNeeded(1200, 0, 1), 100);
+});
+
+test('hybrid counts at its equity weight and drift is flagged above 5 points', () => {
+  const m = calc.goalMetrics(goal({ target_equity_pct: 0.4 }),
+    { earmarked: 100, equityEarmarked: 50, currentSip: 0, costToday: 100, year: 2026 });
+  assert.equal(m.actual_equity_pct, 0.5);
+  assert.equal(m.drift_flag, true);
+});
+
+test('AT-9 insurance due-soon alert', () => {
+  const r = calc.computeDashboard(emptyData({
+    policies: [{ is_active: 1, is_employer_cover: 0, policy_type: 'Health - Individual', next_due_date: '2027-03-20' }],
+  }), '2027-02-10');
+  assert.ok(r.alerts.some((a) => a.type === 'insurance_due'));
+});
+
+test('stale values and net worth', () => {
+  const r = calc.computeDashboard(emptyData({
+    banks: [{ id: 1, owner_name: 'Self', purpose: 'Sinking Fund', observations: [{ as_of_date: '2026-01-01', value_paise: 500 }] }],
+    liabilities: [{ id: 1, observations: [{ as_of_date: D, value_paise: 200 }] }],
+  }), D);
+  assert.equal(r.summary.net_worth_paise, 300);
+  assert.equal(r.summary.stale_value_paise, 500);
+  assert.equal(r.summary.sinking_fund_balance_paise, 500);
+  assert.deepEqual(r.breakdowns.asset_class, [{ key: 'Cash', value_paise: 500 }]);
+});
+
+test('merge weights goal splits by last value', () => {
+  const splits = calc.mergeAllocationSplits([
+    { value: 60000000, splits: [{ goal_id: 1, pct: 1 }] },
+    { value: 40000000, splits: [{ goal_id: 2, pct: 1 }] },
+  ]);
+  assert.deepEqual(splits, [{ goal_id: 1, pct: 0.6 }, { goal_id: 2, pct: 0.4 }]);
+});
+
+test('retirement corpus with zero real return is expense × years', () => {
+  const r = calc.retirementCorpus({ monthlyExpensePaise: 100, yearsToRetirement: 0, yearsInRetirement: 25, inflation: 0.06, postReturn: 0.06 });
+  assert.equal(r.corpus_today_paise, 100 * 12 * 25);
+});

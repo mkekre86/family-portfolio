@@ -1,0 +1,10 @@
+node_modules/
+config.json
+*.db
+*.db-wal
+*.db-shm
+FamilyPortfolioData/
+data/
+test/private/
+.DS_Store
+*.log

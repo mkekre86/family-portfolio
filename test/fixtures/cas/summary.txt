@@ -1,0 +1,8 @@
+Consolidated Account Summary
+As on 31-Oct-2026
+Investor Name: ASHA VERMA PAN: ABCDE1234F
+Demo Mutual Fund
+1001234567 / 01 D101-Demo Flexi Cap Fund - Direct Growth - ISIN: INF000D01017 20,000.00 150.000 31-Oct-2026 210.0000 31,500.00 CAMS
+Sample Mutual Fund
+2002345678 S201-Sample Nifty 50 Index Fund - Direct - ISIN: INF000S01013 15,000.00 400.000 31-Oct-2026 52.0000 20,800.00 KFINTECH
+Total 52,300.00

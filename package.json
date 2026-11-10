@@ -1,0 +1,32 @@
+{
+  "name": "family-portfolio",
+  "version": "1.0.0",
+  "description": "Local, private family portfolio tracker with goal allocation and history.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js --no-open",
+    "demo": "node server/index.js --demo",
+    "backup": "node server/cli-backup.js",
+    "test": "node --test --test-concurrency=1 test/*.test.js test/import/*.test.js",
+    "test:private": "node --test test/private.runner.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^12.4.1",
+    "express": "^5.1.0",
+    "multer": "^2.0.2",
+    "pdfjs-dist": "^4.10.38",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "pdfkit": "^0.17.2"
+  },
+  "allowScripts": {
+    "better-sqlite3@12.11.1": true
+  }
+}

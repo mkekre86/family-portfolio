@@ -1,0 +1,78 @@
+{
+  "format": "NSDL_CAS",
+  "layoutVersion": "nsdl-1",
+  "statementDate": "2026-10-31",
+  "periodFrom": "2026-10-01",
+  "periodTo": "2026-10-31",
+  "investors": [
+    {
+      "name": "ASHA VERMA",
+      "panLast4": "234F"
+    }
+  ],
+  "accounts": [
+    {
+      "kind": "demat",
+      "identifier": "IN30000112345678",
+      "last4": "5678",
+      "provider": "DEMO BROKING LIMITED",
+      "holders": [
+        {
+          "name": "ASHA VERMA",
+          "panLast4": "234F",
+          "role": "first"
+        }
+      ],
+      "isMinor": false,
+      "holdings": [
+        {
+          "isin": "INE000A01011",
+          "schemeCode": null,
+          "name": "DEMO INDUSTRIES LIMITED",
+          "instrumentHint": "Direct Equity",
+          "units": 10,
+          "price": 2800,
+          "value": 28000,
+          "transactions": []
+        },
+        {
+          "isin": "INF000N01010",
+          "schemeCode": null,
+          "name": "SAMPLE NIFTY BEES ETF",
+          "instrumentHint": "ETF",
+          "units": 100,
+          "price": 250,
+          "value": 25000,
+          "transactions": []
+        }
+      ]
+    },
+    {
+      "kind": "folio",
+      "identifier": "4004567890",
+      "last4": "7890",
+      "provider": "Demo Mutual Fund",
+      "holders": [
+        {
+          "name": "ASHA VERMA",
+          "panLast4": "234F",
+          "role": "first"
+        }
+      ],
+      "isMinor": false,
+      "holdings": [
+        {
+          "isin": "INF000D01033",
+          "schemeCode": null,
+          "name": "Demo Small Cap Fund - Direct Growth",
+          "instrumentHint": null,
+          "units": 50,
+          "price": 100,
+          "value": 5000,
+          "transactions": []
+        }
+      ]
+    }
+  ],
+  "warnings": []
+}

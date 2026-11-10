@@ -1,0 +1,88 @@
+// Cash commitments: SIPs, annual commitments, insurance, and the monthly cash-flow log (FR-31).
+import { activeBadge, api, crudSection, fmt, formDialog, guard, h, loadChoices, table, tabs, toast, todayIso } from '../lib.js';
+
+const noteField = { name: 'notes', label: 'Notes', type: 'textarea' };
+const activeField = { name: 'is_active', label: 'Active', type: 'checkbox' };
+
+async function sips(el, c) {
+  const [holdings, banks] = await Promise.all([api('/holdings'), api('/bank-accounts')]);
+  return crudSection(el, {
+    title: 'SIP', endpoint: '/sips', deactivate: { is_active: 0 }, defaults: { is_active: 1 },
+    columns: [
+      { label: 'Scheme', value: (r) => [r.scheme_name, ' ', activeBadge(r.is_active)] }, { label: 'Owner', value: (r) => r.owner_name }, { label: 'Goal', value: (r) => r.goal_name ?? '' },
+      { label: 'Monthly', num: true, value: (r) => fmt.inr(r.monthly_amount_paise) }, { label: 'Debit day', num: true, value: (r) => r.debit_day ?? '' }, { label: 'Step-up', num: true, value: (r) => fmt.pct(r.annual_stepup_pct, 0) },
+    ],
+    fields: () => [
+      { name: 'owner_member_id', label: 'Owner', type: 'select', numeric: true, required: true, options: c.members },
+      { name: 'scheme_name', label: 'Scheme', required: true },
+      { name: 'monthly_amount_paise', label: 'Monthly amount (₹)', type: 'money', required: true, hint: 'Enter quarterly or annual contributions as a monthly equivalent' },
+      { name: 'debit_day', label: 'Debit day', type: 'number' },
+      { name: 'goal_id', label: 'Goal', type: 'select', numeric: true, options: c.goals },
+      { name: 'holding_id', label: 'Holding', type: 'select', numeric: true, options: holdings.filter((x) => x.status === 'active').map((x) => ({ value: x.id, label: x.name })) },
+      { name: 'debit_bank_account_id', label: 'Debit bank account', type: 'select', numeric: true, options: banks.filter((b) => b.is_active).map((b) => ({ value: b.id, label: `${b.owner_name} ${b.bank_name}` })) },
+      { name: 'annual_stepup_pct', label: 'Annual step-up %', type: 'pct' }, { name: 'start_date', label: 'Start date', type: 'date' }, { name: 'end_date', label: 'End date', type: 'date' }, activeField, noteField,
+    ],
+  });
+}
+
+const commitments = (el, c) => crudSection(el, {
+  title: 'Commitment', endpoint: '/commitments', deactivate: { is_active: 0 }, defaults: { is_active: 1 },
+  columns: [
+    { label: 'Item', value: (r) => [r.item, ' ', activeBadge(r.is_active)] }, { label: 'Category', value: (r) => r.category }, { label: 'For', value: (r) => r.for_member_name ?? '' },
+    { label: 'Amount', num: true, value: (r) => fmt.inr(r.amount_per_payment_paise) }, { label: 'Frequency', value: (r) => r.frequency }, { label: 'Next due', value: (r) => fmt.date(r.next_due_date) },
+  ],
+  fields: () => [
+    { name: 'item', label: 'Item', required: true, wide: true }, { name: 'category', label: 'Category', type: 'select', required: true, options: c.lookup('commitment_category') },
+    { name: 'frequency', label: 'Frequency', type: 'select', required: true, options: c.lookup('frequency') }, { name: 'amount_per_payment_paise', label: 'Amount per payment (₹)', type: 'money', required: true },
+    { name: 'next_due_date', label: 'Next due', type: 'date' }, { name: 'for_member_id', label: 'For', type: 'select', numeric: true, options: c.members }, { name: 'payer_member_id', label: 'Paid by', type: 'select', numeric: true, options: c.members }, activeField, noteField,
+  ],
+});
+
+const insurance = (el, c) => crudSection(el, {
+  title: 'Policy', endpoint: '/insurance', deactivate: { is_active: 0 }, defaults: { is_active: 1 },
+  columns: [
+    { label: 'Type', value: (r) => [r.policy_type, ' ', activeBadge(r.is_active), r.is_employer_cover ? h('span', { class: 'badge' }, 'Employer') : null] }, { label: 'Insurer', value: (r) => r.insurer ?? '' }, { label: 'Covered', value: (r) => r.members_covered ?? '' },
+    { label: 'Cover', num: true, value: (r) => fmt.inr(r.sum_insured_paise) }, { label: 'Premium', num: true, value: (r) => fmt.inr(r.annual_premium_paise) }, { label: 'Next due', value: (r) => fmt.date(r.next_due_date) }, { label: 'Nominee', value: (r) => r.nominee ?? '' },
+  ],
+  fields: () => [
+    { name: 'policy_type', label: 'Type', type: 'select', required: true, options: c.lookup('policy_type') }, { name: 'insurer', label: 'Insurer' }, { name: 'plan_name', label: 'Plan' }, { name: 'policy_last4', label: 'Policy last 4', max: 4 },
+    { name: 'policyholder_member_id', label: 'Policyholder', type: 'select', numeric: true, options: c.members }, { name: 'premium_payer_member_id', label: 'Premium payer', type: 'select', numeric: true, options: c.members }, { name: 'members_covered', label: 'Members covered', wide: true },
+    { name: 'sum_insured_paise', label: 'Sum insured (₹)', type: 'money' }, { name: 'annual_premium_paise', label: 'Annual premium (₹)', type: 'money' }, { name: 'next_due_date', label: 'Next due', type: 'date' }, { name: 'policy_end_date', label: 'Policy end', type: 'date' }, { name: 'nominee', label: 'Nominee' },
+    { name: 'is_employer_cover', label: 'Employer-provided cover', type: 'checkbox' }, activeField, noteField,
+  ],
+});
+
+async function cashFlow(el, c) {
+  const months = await api('/cash-flow');
+  const people = c.rawMembers.filter((m) => m.is_active && m.kind === 'person');
+  const edit = (row) => formDialog({
+    title: row ? `Cash flow for ${row.month}` : 'Log a month',
+    fields: [
+      { name: 'month', label: 'Month (YYYY-MM)', required: true, defaultValue: todayIso().slice(0, 7) },
+      ...people.map((p) => ({ name: `income_${p.id}`, label: `${p.name}: income (₹)`, type: 'money' })),
+      { name: 'essential_expense_paise', label: 'Essential expenses (₹)', type: 'money' }, { name: 'other_expense_paise', label: 'Other expenses (₹)', type: 'money' }, noteField,
+    ],
+    values: row ? { ...row, ...Object.fromEntries(row.incomes.map((i) => [`income_${i.member_id}`, i.income_paise])) } : undefined,
+    submit: async (v) => {
+      await api(`/cash-flow/${v.month}`, { method: 'PUT', body: {
+        essential_expense_paise: v.essential_expense_paise ?? 0, other_expense_paise: v.other_expense_paise ?? 0, notes: v.notes,
+        incomes: people.filter((p) => v[`income_${p.id}`] != null).map((p) => ({ member_id: p.id, income_paise: v[`income_${p.id}`] })),
+      } });
+      toast('Saved');
+      await guard(() => cashFlow(el, c));
+    },
+  });
+  el.replaceChildren(h('div', { class: 'actions' }, h('button', { class: 'primary', onclick: () => edit(null) }, 'Log a month')),
+    table(['Month', { label: 'Income', num: true }, { label: 'Essential', num: true }, { label: 'Other', num: true }, { label: 'Savings rate', num: true }, ''],
+      months.map((m) => h('tr', {}, h('td', {}, m.month), h('td', { class: 'num' }, fmt.inr(m.income_paise)), h('td', { class: 'num' }, fmt.inr(m.essential_expense_paise)), h('td', { class: 'num' }, fmt.inr(m.other_expense_paise)), h('td', { class: 'num' }, fmt.pct(m.savings_rate)), h('td', {}, h('button', { onclick: () => edit(m) }, 'Edit'))))));
+}
+
+export async function renderCommitments(el) {
+  const c = await loadChoices();
+  const panel = h('div', {});
+  const views = { sips, commitments, insurance, cashFlow };
+  const bar = tabs([{ id: 'sips', label: 'SIPs' }, { id: 'commitments', label: 'Annual commitments' }, { id: 'insurance', label: 'Insurance' }, { id: 'cashFlow', label: 'Cash flow' }],
+    (id) => guard(() => views[id](panel, c)));
+  el.append(h('h1', {}, 'Cash Commitments'), bar.el, panel);
+  bar.select('sips');
+}

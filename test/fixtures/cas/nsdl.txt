@@ -1,0 +1,15 @@
+NSDL Consolidated Account Statement
+Statement for the period from 01-Oct-2026 to 31-Oct-2026
+Holdings as on 31-Oct-2026
+DP Name: DEMO BROKING LIMITED
+DP ID: IN300001 Client ID: 12345678
+First Holder: ASHA VERMA PAN: ABCDE1234F
+ISIN Company Name Shares Market Price Value
+INE000A01011 DEMO INDUSTRIES LIMITED 10.000 2,800.00 28,000.00
+INF000N01010 SAMPLE NIFTY BEES ETF 100.000 250.00 25,000.00
+MUTUAL FUND FOLIOS
+AMC: Demo Mutual Fund
+Folio No: 4004567890
+First Holder: ASHA VERMA PAN: ABCDE1234F
+INF000D01033 Demo Small Cap Fund - Direct Growth 50.000 100.00 5,000.00
+Total Portfolio Value: 58,000.00

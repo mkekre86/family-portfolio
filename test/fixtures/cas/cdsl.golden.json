@@ -1,0 +1,78 @@
+{
+  "format": "CDSL_CAS",
+  "layoutVersion": "cdsl-1",
+  "statementDate": "2026-10-31",
+  "periodFrom": "2026-10-01",
+  "periodTo": "2026-10-31",
+  "investors": [
+    {
+      "name": "RAVI VERMA",
+      "panLast4": "678K"
+    }
+  ],
+  "accounts": [
+    {
+      "kind": "demat",
+      "identifier": "1208160012345678",
+      "last4": "5678",
+      "provider": "SAMPLE SECURITIES LIMITED",
+      "holders": [
+        {
+          "name": "RAVI VERMA",
+          "panLast4": "678K",
+          "role": "first"
+        }
+      ],
+      "isMinor": false,
+      "holdings": [
+        {
+          "isin": "INE000B01019",
+          "schemeCode": null,
+          "name": "SAMPLE POWER BOND 2030",
+          "instrumentHint": "Bonds",
+          "units": 5,
+          "price": 1000,
+          "value": 5000,
+          "transactions": []
+        },
+        {
+          "isin": "INE000C01017",
+          "schemeCode": null,
+          "name": "EXAMPLE TEXTILES LIMITED",
+          "instrumentHint": "Direct Equity",
+          "units": 20,
+          "price": 150,
+          "value": 3000,
+          "transactions": []
+        }
+      ]
+    },
+    {
+      "kind": "folio",
+      "identifier": "5005678901",
+      "last4": "8901",
+      "provider": "Sample Mutual Fund",
+      "holders": [
+        {
+          "name": "RAVI VERMA",
+          "panLast4": "678K",
+          "role": "first"
+        }
+      ],
+      "isMinor": false,
+      "holdings": [
+        {
+          "isin": "INF000S01039",
+          "schemeCode": null,
+          "name": "Sample Mid Cap Fund",
+          "instrumentHint": null,
+          "units": 10,
+          "price": 500,
+          "value": 5000,
+          "transactions": []
+        }
+      ]
+    }
+  ],
+  "warnings": []
+}

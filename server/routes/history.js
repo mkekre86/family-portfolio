@@ -1,41 +1,64 @@
-// Snapshots, Journey and Compare (FR-14 to FR-17).
+// Monthly snapshots, Journey and Compare (FR-14 to FR-17).
 import express from 'express';
-import { ApiError, audit, requireDate, requireInt } from '../http.js';
-import { createSnapshot, readSnapshot } from '../services/snapshot.js';
+import { ApiError, audit, requireInt } from '../http.js';
+import { fillMissingMonths, firstDataMonth, missingMonths, monthOf, monthsWithValues, outOfDateIds, readSnapshot, refreshMonth, syncMonths, todayFor } from '../services/snapshot.js';
 import { createBackup } from '../services/backup.js';
 
 const ON_TRACK = ['On track', 'On track with SIP'];
+
+/** Status shown for each month: open, frozen, out of date, and whether it had values of its own. */
+function monthStatus(db) {
+  const stale = outOfDateIds(db);
+  const withValues = monthsWithValues(db);
+  return (s) => ({ is_open: !s.is_frozen, is_out_of_date: stale.has(s.id), carried_forward: !withValues.has(s.month) });
+}
 
 export function snapshotsRouter(ctx) {
   const router = express.Router();
 
   router.get('/', (req, res) => {
-    res.json(ctx.db.prepare(`SELECT s.*, x.net_worth_paise,
+    syncMonths(ctx);
+    const status = monthStatus(ctx.db);
+    const rows = ctx.db.prepare(`SELECT s.*, x.net_worth_paise,
         (SELECT COUNT(*) FROM snapshot_goal g WHERE g.snapshot_id = s.id AND g.status IN ('${ON_TRACK.join("','")}')) AS goals_on_track,
         (SELECT COUNT(*) FROM snapshot_goal g WHERE g.snapshot_id = s.id) AS goals_total
-      FROM snapshot s JOIN snapshot_summary x ON x.snapshot_id = s.id ORDER BY s.as_of_date DESC`).all());
+      FROM snapshot s JOIN snapshot_summary x ON x.snapshot_id = s.id ORDER BY s.month DESC`).all();
+    res.json(rows.map((r) => ({ ...r, ...status(r) })));
   });
 
-  router.post('/', async (req, res) => {
-    const { asOfDate, label, replace } = req.body ?? {};
-    requireDate(asOfDate, 'asOfDate');
-    const id = await createSnapshot(ctx, { asOfDate, label, replace: Boolean(replace) });
-    audit(ctx.db, 'snapshot', id, 'create');
-    res.status(201).json(readSnapshot(ctx.db, id));
+  // The range the month picker offers: from the first value (or this month) to this month.
+  router.get('/months', (req, res) => {
+    const current = monthOf(todayFor(ctx));
+    res.json({ first: firstDataMonth(ctx.db) ?? current, current, today: todayFor(ctx) });
+  });
+
+  router.post('/fill-missing', async (req, res) => {
+    res.json({ added: await fillMissingMonths(ctx) });
   });
 
   router.get('/:id', (req, res) => {
+    syncMonths(ctx);
     const snap = readSnapshot(ctx.db, requireInt(req.params.id));
     if (!snap) throw new ApiError(404, 'NOT_FOUND', 'Snapshot not found');
-    res.json(snap);
+    res.json({ ...snap, status: monthStatus(ctx.db)(snap.snapshot) });
+  });
+
+  // Refreshing a frozen month replaces its figures, so it needs an explicit `?confirm=1`.
+  router.post('/:id/refresh', async (req, res) => {
+    if (req.query.confirm !== '1') throw new ApiError(400, 'CONFIRM_REQUIRED', 'Refreshing a frozen month must be confirmed');
+    const id = requireInt(req.params.id);
+    await refreshMonth(ctx, id);
+    res.json(readSnapshot(ctx.db, id));
   });
 
   // Deleting is destructive, so it takes a backup and needs an explicit `?confirm=1`.
   router.delete('/:id', async (req, res) => {
     const { db } = ctx;
     const id = requireInt(req.params.id);
-    if (!db.prepare('SELECT 1 FROM snapshot WHERE id = ?').get(id)) throw new ApiError(404, 'NOT_FOUND', 'Snapshot not found');
-    if (req.query.confirm !== '1') throw new ApiError(400, 'CONFIRM_REQUIRED', 'Deleting a snapshot must be confirmed');
+    const snap = db.prepare('SELECT * FROM snapshot WHERE id = ?').get(id);
+    if (!snap) throw new ApiError(404, 'NOT_FOUND', 'Snapshot not found');
+    if (!snap.is_frozen) throw new ApiError(400, 'OPEN_MONTH', 'The current month updates itself and cannot be deleted');
+    if (req.query.confirm !== '1') throw new ApiError(400, 'CONFIRM_REQUIRED', 'Deleting a month must be confirmed');
     await createBackup(ctx);
     db.transaction(() => {
       db.prepare('UPDATE review_session SET snapshot_id = NULL WHERE snapshot_id = ?').run(id);
@@ -51,10 +74,12 @@ export function journeyRouter(ctx) {
   const router = express.Router();
   router.get('/', (req, res) => {
     const { db } = ctx;
-    const points = db.prepare(`SELECT s.id, s.as_of_date, s.label, x.* FROM snapshot s
-      JOIN snapshot_summary x ON x.snapshot_id = s.id ORDER BY s.as_of_date`).all();
+    syncMonths(ctx);
+    const status = monthStatus(db);
+    const points = db.prepare(`SELECT s.id, s.month, s.as_of_date, s.label, s.is_frozen, x.* FROM snapshot s
+      JOIN snapshot_summary x ON x.snapshot_id = s.id ORDER BY s.month`).all().map((p) => ({ ...p, ...status(p) }));
     const goalRows = db.prepare(`SELECT g.goal_id, g.goal_name, g.funded_pct, g.status, s.as_of_date FROM snapshot_goal g
-      JOIN snapshot s ON s.id = g.snapshot_id ORDER BY s.as_of_date`).all();
+      JOIN snapshot s ON s.id = g.snapshot_id ORDER BY s.month`).all();
     const goals = new Map();
     const onTrack = new Map();
     for (const r of goalRows) {
@@ -65,15 +90,16 @@ export function journeyRouter(ctx) {
       if (ON_TRACK.includes(r.status)) onTrack.set(r.as_of_date, (onTrack.get(r.as_of_date) ?? 0) + 1);
     }
     const breakdownRows = db.prepare(`SELECT b.dimension, b.key, b.value_paise, s.as_of_date FROM snapshot_breakdown b
-      JOIN snapshot s ON s.id = b.snapshot_id ORDER BY s.as_of_date`).all();
+      JOIN snapshot s ON s.id = b.snapshot_id ORDER BY s.month`).all();
     const breakdowns = { owner: {}, asset_class: {} };
     for (const b of breakdownRows) (breakdowns[b.dimension][b.key] ??= {})[b.as_of_date] = b.value_paise;
 
     let previous = null;
     const table = points.map((p) => {
       const change = previous == null ? null : p.net_worth_paise - previous;
-      const row = { id: p.id, as_of_date: p.as_of_date, label: p.label, net_worth_paise: p.net_worth_paise,
-        change_paise: change, change_pct: previous ? change / previous : null, goals_on_track: onTrack.get(p.as_of_date) ?? 0 };
+      const row = { id: p.id, month: p.month, as_of_date: p.as_of_date, label: p.label, net_worth_paise: p.net_worth_paise,
+        change_paise: change, change_pct: previous ? change / previous : null, goals_on_track: onTrack.get(p.as_of_date) ?? 0,
+        is_open: p.is_open, is_out_of_date: p.is_out_of_date, carried_forward: p.carried_forward };
       previous = p.net_worth_paise;
       return row;
     });
@@ -82,6 +108,7 @@ export function journeyRouter(ctx) {
       goals: [...goals.values()],
       breakdowns,
       table: table.reverse(),
+      missing_months: missingMonths(ctx),
       decisions: db.prepare('SELECT id, decision_date, title FROM decision ORDER BY decision_date').all(),
     });
   });

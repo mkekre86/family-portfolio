@@ -27,7 +27,7 @@ test('AT-11 setup wizard runs once', () => withApp(async (app) => {
 test('health reports version and schema', () => withApp(async (app) => {
   const h = await must(app.get('/health'));
   assert.equal(h.status, 'ok');
-  assert.equal(h.schemaVersion, 5);
+  assert.equal(h.schemaVersion, 6);
 }));
 
 test('AT-2 units × NAV through the API, 100% earmarked', () => withApp(async (app) => {
@@ -77,25 +77,72 @@ test('AT-5 changing an allocation keeps history', () => withApp(async (app) => {
   assert.equal(earmark(dec, b.id), 1000);
 }));
 
-test('AT-6 snapshots stay frozen; backup is taken first', () => withApp(async (app) => {
-  const goal = await addGoal(app, 'G', { cost_today_paise: 100000 });
-  const before = app.backups().length;
-  const snap = await must(app.post('/snapshots', { asOfDate: D, label: 'Q4' }));
-  assert.equal(app.backups().length, before + 1);
-  const frozen = snap.goals[0].inflated_target_paise;
-  await must(app.put(`/goals/${goal.id}`, { inflation_rate: 0.12 }));
-  const again = await must(app.get(`/snapshots/${snap.snapshot.id}`));
-  assert.equal(again.goals[0].inflated_target_paise, frozen);
-  const live = await dashboard(app, D);
-  assert.notEqual(live.goals[0].inflated_target_paise, frozen);
+const journey = (app) => must(app.get('/journey'));
+const onDay = (app, day) => { app.ctx.today = () => day; };
+const pointFor = (j, month) => j.points.find((p) => p.month === month);
+const pause = () => new Promise((resolve) => setTimeout(resolve, 5));
+
+test('FR-14 the current month appears by itself and updates itself', () => withApp(async (app) => {
+  onDay(app, D);
+  const h = await holdingWithValue(app, 100);
+  const first = pointFor(await journey(app), '2026-11');
+  assert.deepEqual([first.is_open, first.as_of_date, first.net_worth_paise], [true, D, 100]);
+  await must(app.post(`/holdings/${h.id}/valuations`, { asOfDate: D, value: 250 }));
+  const again = pointFor(await journey(app), '2026-11');
+  assert.deepEqual([again.id, again.net_worth_paise], [first.id, 250]);
 }));
 
-test('FR-14 replacing a snapshot needs confirmation and keeps review links', () => withApp(async (app) => {
-  const snap = await must(app.post('/snapshots', { asOfDate: D }));
-  const review = await must(app.post('/reviews', { review_type: 'quarterly', review_date: D, snapshot_id: snap.snapshot.id }));
-  assert.equal((await app.post('/snapshots', { asOfDate: D })).status, 409);
-  const replaced = await must(app.post('/snapshots', { asOfDate: D, replace: true }));
-  assert.equal((await must(app.get(`/reviews/${review.id}`))).snapshot_id, replaced.snapshot.id);
+test('AT-6 a month freezes when it ends, and later edits never change it', () => withApp(async (app) => {
+  const goal = await addGoal(app, 'G', { cost_today_paise: 100000 });
+  onDay(app, D);
+  await holdingWithValue(app, 100);
+  await journey(app);
+  onDay(app, '2027-02-03');
+  const j = await journey(app);
+  assert.deepEqual(j.points.map((p) => [p.month, p.as_of_date, p.is_open]),
+    [['2026-11', '2026-11-30', false], ['2026-12', '2026-12-31', false], ['2027-01', '2027-01-31', false], ['2027-02', '2027-02-03', true]]);
+  assert.equal(pointFor(j, '2027-01').carried_forward, true);
+  const nov = pointFor(j, '2026-11');
+  const frozen = (await must(app.get(`/snapshots/${nov.id}`))).goals[0].inflated_target_paise;
+  await must(app.put(`/goals/${goal.id}`, { inflation_rate: 0.12 }));
+  assert.equal((await must(app.get(`/snapshots/${nov.id}`))).goals[0].inflated_target_paise, frozen);
+  const open = await must(app.get(`/snapshots/${pointFor(j, '2027-02').id}`));
+  assert.notEqual(open.goals[0].inflated_target_paise, frozen);
+}));
+
+test('a value saved after a month froze marks it out of date until refreshed', () => withApp(async (app) => {
+  onDay(app, D);
+  const h = await holdingWithValue(app, 100);
+  await journey(app);
+  onDay(app, '2026-12-02');
+  const nov = pointFor(await journey(app), '2026-11');
+  const review = await must(app.post('/reviews', { review_type: 'monthly', review_date: '2026-12-02', snapshot_id: nov.id }));
+  await pause();
+  await must(app.post(`/holdings/${h.id}/valuations`, { asOfDate: '2026-11-20', value: 400 }));
+  const stale = pointFor(await journey(app), '2026-11');
+  assert.deepEqual([stale.is_out_of_date, stale.net_worth_paise], [true, 100]);
+  assert.equal((await app.post(`/snapshots/${nov.id}/refresh`)).status, 400);
+  const before = app.backups().length;
+  await must(app.post(`/snapshots/${nov.id}/refresh?confirm=1`));
+  assert.equal(app.backups().length, before + 1);
+  const fresh = pointFor(await journey(app), '2026-11');
+  assert.deepEqual([fresh.id, fresh.is_out_of_date, fresh.net_worth_paise], [nov.id, false, 400]);
+  assert.equal((await must(app.get(`/reviews/${review.id}`))).snapshot_id, nov.id);
+}));
+
+test('only frozen months can be deleted, and missing months can be added back', () => withApp(async (app) => {
+  onDay(app, D);
+  await holdingWithValue(app, 100, '2026-09-15');
+  let j = await journey(app);
+  assert.deepEqual(j.missing_months, ['2026-09', '2026-10']);
+  assert.equal((await must(app.post('/snapshots/fill-missing'))).added, 2);
+  j = await journey(app);
+  assert.deepEqual(j.points.map((p) => p.month), ['2026-09', '2026-10', '2026-11']);
+  assert.equal((await app.del(`/snapshots/${pointFor(j, '2026-11').id}?confirm=1`)).status, 400);
+  const sep = pointFor(j, '2026-09').id;
+  assert.equal((await app.del(`/snapshots/${sep}`)).status, 400);
+  await must(app.del(`/snapshots/${sep}?confirm=1`));
+  assert.deepEqual((await journey(app)).missing_months, ['2026-09']);
 }));
 
 test('AT-7 dashboard uses the latest value on or before the date', () => withApp(async (app) => {
@@ -147,7 +194,8 @@ test('AT-12 export JSON then restore gives identical figures', () => withApp(asy
   const goal = await addGoal(app, 'G');
   const h = await holdingWithValue(app, 12345);
   await must(app.put(`/allocations/holding/${h.id}`, { effectiveFrom: D, splits: [{ goalId: goal.id, pct: 1 }] }));
-  await must(app.post('/snapshots', { asOfDate: D }));
+  app.ctx.today = () => D;
+  await must(app.get('/journey'));
   const exported = (await app.get('/export/json')).text;
   const before = await dashboard(app, D);
 
@@ -207,24 +255,35 @@ test('cross-site writes are refused', () => withApp(async (app) => {
   assert.equal(res.status, 403);
 }));
 
-test('FR-21 review is built from templates and FR-31 cash flow reaches snapshots', () => withApp(async (app) => {
+test('FR-21 review is built from templates and FR-31 cash flow reaches the Journey', () => withApp(async (app) => {
   const r = await must(app.post('/reviews', { review_type: 'quarterly', review_date: D, period_label: '2026-Q4' }));
   assert.equal(r.items.length, 4);
+  assert.ok(r.items.some((i) => i.label === "Check this month's Journey"));
   await must(app.put('/cash-flow/2026-11', { essential_expense_paise: 5000, other_expense_paise: 1000, incomes: [{ member_id: memberId(app, 'Self'), income_paise: 10000 }] }));
-  const snap = await must(app.post('/snapshots', { asOfDate: D }));
-  assert.equal(snap.summary.savings_rate, 0.4);
+  onDay(app, D);
+  await holdingWithValue(app, 100);
+  assert.equal(pointFor(await journey(app), '2026-11').savings_rate, 0.4);
 }));
 
-test('Journey and compare are built from snapshots', () => withApp(async (app) => {
+test('Journey and compare work month by month, carrying values forward', () => withApp(async (app) => {
   const h = await holdingWithValue(app, 100, '2026-01-01');
-  const a = await must(app.post('/snapshots', { asOfDate: '2026-01-01' }));
   await must(app.post(`/holdings/${h.id}/valuations`, { asOfDate: '2026-04-01', value: 300 }));
-  const b = await must(app.post('/snapshots', { asOfDate: '2026-04-01' }));
-  const j = await must(app.get('/journey'));
-  assert.equal(j.points.length, 2);
-  assert.equal(j.table[0].change_paise, 200);
-  const c = await must(app.get(`/compare?a=${a.snapshot.id}&b=${b.snapshot.id}`));
+  onDay(app, '2026-05-10');
+  await must(app.post('/snapshots/fill-missing'));
+  const j = await journey(app);
+  assert.deepEqual(j.points.map((p) => [p.month, p.net_worth_paise, p.carried_forward]),
+    [['2026-01', 100, false], ['2026-02', 100, true], ['2026-03', 100, true], ['2026-04', 300, false], ['2026-05', 300, true]]);
+  assert.equal(j.table.find((t) => t.month === '2026-04').change_paise, 200);
+  const c = await must(app.get(`/compare?a=${pointFor(j, '2026-01').id}&b=${pointFor(j, '2026-04').id}`));
   assert.equal(c.summary.find((m) => m.metric === 'net_worth_paise').diff, 200);
+}));
+
+test('the dashboard warns when no values were saved for over a month', () => withApp(async (app) => {
+  await holdingWithValue(app, 100, '2026-09-01');
+  const d = await dashboard(app, D);
+  assert.equal(d.last_value_date, '2026-09-01');
+  assert.ok(d.alerts.some((a) => a.type === 'values_overdue'));
+  assert.ok(!(await dashboard(app, '2026-09-20')).alerts.some((a) => a.type === 'values_overdue'));
 }));
 
 test('NFR-6 dashboard is fast with ten years of data', () => withApp(async (app) => {

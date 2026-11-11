@@ -7,6 +7,7 @@ import { closeDb, getSettings, openDb } from './db.js';
 import { createApp } from './app.js';
 import { backupsDir, createBackup } from './services/backup.js';
 import { seedDemo } from './services/demo.js';
+import { syncMonths } from './services/snapshot.js';
 
 const { version } = JSON.parse(fs.readFileSync(path.join(APP_ROOT, 'package.json'), 'utf8'));
 
@@ -53,6 +54,7 @@ async function main() {
   server.on('listening', async () => {
     fs.writeFileSync(config.pidFile, String(process.pid));
     await createBackup(ctx);
+    syncMonths(ctx); // Freezes any month that ended while the app was closed.
     console.log(`Family Portfolio ${version}${config.demo ? ' (DEMO data)' : ''} running at ${url}`);
     console.log(`Data folder: ${config.dataDir}`);
     if (config.openBrowser) openBrowser(url);

@@ -53,7 +53,14 @@ const inrFull = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
 const LAKH = 1e5;
 const CRORE = 1e7;
 
+/** The last day of a YYYY-MM month. */
+export const monthEndIso = (month) => {
+  const [y, m] = month.split('-').map(Number);
+  return `${month}-${pad(new Date(y, m, 0).getDate())}`;
+};
+
 export const fmt = {
+  month: (iso) => (iso ? `${MONTHS[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}` : '—'),
   date: (iso) => (iso ? `${iso.slice(8, 10)}-${MONTHS[Number(iso.slice(5, 7)) - 1]}-${iso.slice(0, 4)}` : '—'),
   inr: (paise) => (paise == null ? '—' : `${paise < 0 ? '−' : ''}₹${inrFull.format(Math.abs(Math.round(paise / 100)))}`),
   compact(paise) {

@@ -47,7 +47,8 @@ export function loadDataset(db, D) {
     policies: db.prepare('SELECT * FROM insurance_policy').all(),
     commitments: db.prepare('SELECT * FROM commitment').all(),
     perYear: perYearMap(db),
-    lastSnapshotDate: db.prepare('SELECT MAX(as_of_date) AS d FROM snapshot WHERE as_of_date <= ?').get(D).d,
+    lastValueDate: ['bank_balance', 'holding_valuation', 'liability_balance']
+      .map((t) => db.prepare(`SELECT MAX(as_of_date) AS d FROM ${t} WHERE as_of_date <= ?`).get(D).d).filter(Boolean).sort().at(-1) ?? null,
     lastCasImportDate: db.prepare("SELECT MAX(substr(committed_at, 1, 10)) AS d FROM import_batch WHERE status = 'committed'").get().d,
   };
 }

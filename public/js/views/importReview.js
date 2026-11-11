@@ -1,6 +1,5 @@
 // Import review: every proposed change, in plain English, before commit (FR-36).
 import { api, confirmDialog, fmt, guard, h, loadChoices, table, tabs, toast } from '../lib.js';
-import { createSnapshotFlow } from './parts.js';
 
 const GROUPS = [
   { id: 'owners', label: 'Owners to map', types: ['unmapped_owner'] },
@@ -92,8 +91,7 @@ export async function renderImportReview(el, id) {
     if (incomplete && !(await confirmDialog("This statement looks incomplete: check the date range, the PAN, or whether it's the right file.", { title: 'Import anyway?', confirm: 'I understand, import anyway', danger: true }))) return;
     if (!incomplete && !(await confirmDialog(commitSummary(d), { title: 'Commit this import?', confirm: 'Commit' }))) return;
     const result = await api(`/import/batches/${id}/commit`, { method: 'POST', body: { overrideIncomplete: Boolean(incomplete) } });
-    toast('Import committed');
-    if (await confirmDialog(`Create a snapshot as of ${fmt.date(result.offerSnapshot.date)}?`, { title: 'Create snapshot?', confirm: 'Create snapshot' })) await createSnapshotFlow(result.offerSnapshot.date);
+    toast(`Import committed. Journey updated for ${fmt.month(result.statementMonth)}.`);
     location.hash = '#/import';
   });
 

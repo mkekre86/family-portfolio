@@ -1,17 +1,18 @@
 // Writes dated observations. A new date adds a row; the same date updates that row (§5.3).
+// created_at is when the row was last written, which tells frozen Journey months they are out of date.
 import { valueFromUnits } from '../calc.js';
 import { ApiError, audit, nowIso } from '../http.js';
 
 export function saveBankBalance(db, accountId, date, paise) {
   db.prepare(`INSERT INTO bank_balance (bank_account_id, as_of_date, balance_paise, created_at) VALUES (?, ?, ?, ?)
-    ON CONFLICT (bank_account_id, as_of_date) DO UPDATE SET balance_paise = excluded.balance_paise`)
+    ON CONFLICT (bank_account_id, as_of_date) DO UPDATE SET balance_paise = excluded.balance_paise, created_at = excluded.created_at`)
     .run(accountId, date, paise, nowIso());
   audit(db, 'bank_balance', accountId, 'update', { [date]: [null, paise] });
 }
 
 export function saveLiabilityBalance(db, liabilityId, date, paise) {
   db.prepare(`INSERT INTO liability_balance (liability_id, as_of_date, outstanding_paise, created_at) VALUES (?, ?, ?, ?)
-    ON CONFLICT (liability_id, as_of_date) DO UPDATE SET outstanding_paise = excluded.outstanding_paise`)
+    ON CONFLICT (liability_id, as_of_date) DO UPDATE SET outstanding_paise = excluded.outstanding_paise, created_at = excluded.created_at`)
     .run(liabilityId, date, paise, nowIso());
   audit(db, 'liability_balance', liabilityId, 'update', { [date]: [null, paise] });
 }
@@ -35,7 +36,7 @@ export function saveValuation(db, holding, date, input) {
   db.prepare(`INSERT INTO holding_valuation (holding_id, as_of_date, units, price, value_paise, source, created_at)
     VALUES (?, ?, ?, ?, ?, 'manual', ?)
     ON CONFLICT (holding_id, as_of_date) DO UPDATE SET units = excluded.units, price = excluded.price,
-      value_paise = excluded.value_paise, source = 'manual', import_batch_id = NULL`)
+      value_paise = excluded.value_paise, source = 'manual', import_batch_id = NULL, created_at = excluded.created_at`)
     .run(holding.id, date, v.units, v.price, v.value_paise, nowIso());
   audit(db, 'holding_valuation', holding.id, 'update', { [date]: [null, v.value_paise] });
   return v;
@@ -47,7 +48,7 @@ export function closeHolding(db, holding, closedDate) {
     .run(closedDate, nowIso(), holding.id);
   db.prepare(`INSERT INTO holding_valuation (holding_id, as_of_date, units, price, value_paise, source, created_at)
     VALUES (?, ?, ?, ?, 0, 'manual', ?)
-    ON CONFLICT (holding_id, as_of_date) DO UPDATE SET units = excluded.units, price = excluded.price, value_paise = 0`)
+    ON CONFLICT (holding_id, as_of_date) DO UPDATE SET units = excluded.units, price = excluded.price, value_paise = 0, created_at = excluded.created_at`)
     .run(holding.id, closedDate, holding.valuation_mode === 'units_price' ? 0 : null, holding.valuation_mode === 'units_price' ? 0 : null, nowIso());
   audit(db, 'holding', holding.id, 'close', { status: [holding.status, 'closed'], closed_date: [holding.closed_date, closedDate] });
 }

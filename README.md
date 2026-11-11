@@ -4,7 +4,7 @@ A small, private app for tracking your family's money and goals over time. It ru
 
 - Record bank accounts, investments, loans, insurance, SIPs and yearly commitments for everyone in the household.
 - Assign every rupee to a goal, such as retirement, education or an emergency fund.
-- Take snapshots and watch net worth and goal funding change over the years.
+- Watch net worth and goal funding change month by month. The Journey keeps one point per month by itself.
 - Follow monthly, quarterly and annual review checklists, and keep a journal of decisions.
 - Import CAS statements (PDF) from CAMS, KFintech and CDSL. Statements issued by NSDL are rejected for now.
 
@@ -38,7 +38,7 @@ The demo uses its own database, `demo.db`, so it never touches your real figures
 
 ## The routine
 
-1. **Monthly or quarterly:** open **Update Values**, enter what changed and press **Save all**. Say yes to a snapshot.
+1. **Monthly or quarterly:** open **Update Values**, enter what changed and press **Save all**. This month's Journey updates itself, and it is frozen when the month ends.
 2. **Import:** alternatively, upload your CAS PDFs under **Import**. Review each proposed change, then commit.
 3. **Allocations:** give any unallocated money a goal.
 4. **Reviews:** tick off the checklist and note any decisions.
@@ -48,7 +48,7 @@ The demo uses its own database, `demo.db`, so it never touches your real figures
 
 Your data is in `FamilyPortfolioData` in your home folder, outside the app folder. It survives stopping, restarting and upgrading.
 
-- **Backups** happen automatically on each start and before each snapshot or import. The newest 20 are kept in `FamilyPortfolioData/backups`.
+- **Backups** happen automatically on each start and before each import or change to a frozen Journey month. The newest 20 are kept in `FamilyPortfolioData/backups`.
 - **Export and restore** are under **Settings → Backup & data**.
 
 To change the port or data folder, copy `config.example.json` to `config.json` and edit it. The `FPT_DATA_DIR` and `FPT_PORT` environment variables also work.

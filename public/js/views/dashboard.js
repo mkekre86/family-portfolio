@@ -1,22 +1,19 @@
 // Live dashboard (FR-18 to FR-20).
-import { api, fmt, guard, h, state } from '../lib.js';
-import { rerender } from '../app.js';
-import { breakdown, createSnapshotFlow, goalsTable, summaryTiles } from './parts.js';
+import { api, fmt, h, state } from '../lib.js';
+import { breakdown, goalsTable, summaryTiles } from './parts.js';
 
 export async function renderDashboard(el) {
   const d = await api(`/dashboard?asOf=${state.asOf}`);
   const active = d.goals.filter((g) => g.lifecycle === 'active');
   const counts = Object.entries(d.status_counts).map(([k, v]) => `${v} ${k}`).join(' · ');
-  const snapText = d.last_snapshot ? `Last snapshot: ${fmt.date(d.last_snapshot)} (${d.days_since_snapshot} days ago)` : 'No snapshots yet';
+  const valuesText = d.last_value_date ? `Values last updated ${fmt.date(d.last_value_date)} (${d.days_since_values} days ago)` : 'No values yet';
 
   el.append(
     h('h1', {}, `Dashboard, as of ${fmt.date(d.asOf)}`),
     h('div', { class: 'actions' },
-      h('button', { class: 'primary', onclick: () => guard(async () => { if (await createSnapshotFlow(state.asOf)) rerender(); }) }, 'Create snapshot'),
+      h('a', { class: 'btn primary', href: '#/update' }, 'Update values'),
       h('button', { onclick: () => window.print() }, 'Print'),
-      h('span', { class: 'muted' }, snapText)),
-    d.days_since_snapshot != null && d.days_since_snapshot > 100
-      ? h('p', { class: 'notice warn' }, 'It has been a while. Update your values and create a snapshot to keep your journey going.') : null,
+      h('span', { class: 'muted' }, valuesText)),
     summaryTiles(d.summary, { sinkingMonthly: d.summary.monthly_sinking_fund_paise, sinkingBalance: d.summary.sinking_fund_balance_paise, nextDue: d.summary.next_insurance_due }),
     d.alerts.length ? h('div', { class: 'card' }, h('h2', { style: 'margin-top:0' }, `Alerts (${d.alerts.length})`),
       h('ul', { class: 'alert-list' }, d.alerts.map((a) => h('li', {}, a.message)))) : null,

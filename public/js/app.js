@@ -1,5 +1,5 @@
 // Application shell: first-run check, layout, navigation and hash router.
-import { api, h, state, guard } from './lib.js';
+import { api, fmt, h, monthEndIso, state, guard } from './lib.js';
 import { renderSetup } from './views/setup.js';
 import { renderLogin } from './views/login.js';
 import { renderDashboard } from './views/dashboard.js';
@@ -31,6 +31,8 @@ const ROUTES = {
 };
 
 let content;
+let monthPicker;
+let months = null;
 let navLinks = [];
 let renderToken = 0;
 
@@ -46,6 +48,7 @@ async function route() {
     if (a.dataset.route === name) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
+  syncMonthPicker();
   const token = ++renderToken;
   const holder = h('div', {});
   // Views append conditional parts and lists directly; empty ones must not print as text.
@@ -59,6 +62,27 @@ async function route() {
 }
 
 export const rerender = route;
+
+/** Months from the first value (at least a year back) to now, newest first. */
+function monthOptions() {
+  const out = [];
+  const [cy, cm] = months.current.split('-').map(Number);
+  for (let i = 0; ; i++) {
+    const d = new Date(cy, cm - 1 - i, 1);
+    const m = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    out.push(m);
+    if (i >= 11 && m <= months.first) break;
+  }
+  return out;
+}
+
+/** Screens can move to another date (Update Values does), so the picker follows the current as-of date. */
+function syncMonthPicker() {
+  if (!monthPicker) return;
+  const month = state.asOf.slice(0, 7);
+  if (![...monthPicker.options].some((o) => o.value === month)) monthPicker.append(h('option', { value: month }, fmt.month(month)));
+  monthPicker.value = month;
+}
 
 function navAnchor(id, label, cls) {
   const a = h('a', { href: `#/${id}`, class: cls, 'data-route': id }, label);
@@ -78,16 +102,18 @@ function moreMenu() {
 function renderShell(root) {
   navLinks = [];
   const openMore = moreMenu();
-  const datePicker = h('input', { type: 'date', 'aria-label': 'As-of date', value: state.asOf, onchange: (e) => {
-    if (e.target.value) { state.asOf = e.target.value; route(); }
-  } });
+  // The current month runs to today; an earlier month is shown as at its last day.
+  monthPicker = h('select', { 'aria-label': 'Month', onchange: (e) => {
+    state.asOf = e.target.value === months.current ? months.today : monthEndIso(e.target.value);
+    route();
+  } }, monthOptions().map((m) => h('option', { value: m }, fmt.month(m))));
   content = h('main', { class: 'content' });
   root.replaceChildren(h('div', { class: 'layout' },
     h('nav', { class: 'side', 'aria-label': 'Main' }, h('div', { class: 'brand' }, 'Family Portfolio'), NAV.map(([id, label]) => navAnchor(id, label, 'nav-link'))),
     h('div', { class: 'main' },
       h('header', { class: 'topbar' },
         h('div', { class: 'title' }, state.household?.name ?? '', state.demo ? h('span', { class: 'demo' }, 'Demo data') : null),
-        h('label', {}, 'As of', datePicker)),
+        h('label', {}, 'Month', monthPicker)),
       content),
     h('nav', { class: 'tabbar', 'aria-label': 'Phone' }, PHONE_TABS.map(([id, label]) => navAnchor(id, label)), h('button', { onclick: openMore }, 'More'))));
 }
@@ -106,6 +132,8 @@ async function start() {
     return;
   }
   state.household = await api('/household');
+  months = await api('/snapshots/months');
+  state.asOf = months.today;
   renderShell(root);
   await route();
 }

@@ -1,12 +1,11 @@
 // Steps 10 and 11: applies a reviewed batch in one transaction and records how to undo it.
-import { addDays, allocationsInForce, daysBetween, mergeAllocationSplits } from '../calc.js';
-import { ApiError, audit, nowIso, todayIso } from '../http.js';
+import { addDays, allocationsInForce, mergeAllocationSplits } from '../calc.js';
+import { ApiError, audit, nowIso } from '../http.js';
 import { createBackup } from '../services/backup.js';
 import { inferClassification } from './classify.js';
 import { ownerRuleFor } from './owners.js';
 import { batchBlockers, requireStaged } from './pipeline.js';
 
-const OFFER_SNAPSHOT_WITHIN_DAYS = 31;
 
 /** Every write goes through here, so revert can replay the inverse operations (FR-41). */
 class TrackedWrites {
@@ -39,7 +38,7 @@ class TrackedWrites {
   /** One observation per holding per date: replaces that date's row if there is one. */
   valuation(holdingId, date, values) {
     const row = this.db.prepare('SELECT id FROM holding_valuation WHERE holding_id = ? AND as_of_date = ?').get(holdingId, date);
-    if (row) this.update('holding_valuation', row.id, values);
+    if (row) this.update('holding_valuation', row.id, { ...values, created_at: nowIso() });
     else this.insert('holding_valuation', { holding_id: holdingId, as_of_date: date, created_at: nowIso(), ...values });
   }
 }
@@ -271,6 +270,6 @@ export async function commitBatch(ctx, batchId, { overrideIncomplete = false, fa
     return result;
   })();
 
-  const fresh = Math.abs(daysBetween(batch.statement_date, todayIso())) <= OFFER_SNAPSHOT_WITHIN_DAYS;
-  return { counts: finalCounts, offerSnapshot: { date: batch.statement_date, defaultYes: fresh } };
+  // The Journey's open month refreshes itself. A frozen month shows as out of date until the user refreshes it.
+  return { counts: finalCounts, statementMonth: batch.statement_date.slice(0, 7) };
 }

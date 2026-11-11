@@ -6,7 +6,7 @@ const STALE_AFTER_DAYS = 90;
 const DRIFT_LIMIT = 0.05; // Rebalancing rule: a goal more than 5 points off its equity target.
 const GLIDE_PATH_YEARS = 3;
 const GLIDE_PATH_EQUITY = 0.2;
-const SNAPSHOT_OVERDUE_DAYS = 100; // A quarter plus a little grace.
+const VALUES_OVERDUE_DAYS = 31; // Journey is monthly, so values should be updated at least once a month.
 const CAS_IMPORT_OVERDUE_DAYS = 45;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -236,8 +236,8 @@ export function computeDashboard(data, D) {
       asset_class: [...byClass].map(([key, value_paise]) => ({ key, value_paise })).sort((a, b) => b.value_paise - a.value_paise),
     },
     assets: assets.map(({ row, ...a }) => a),
-    last_snapshot: data.lastSnapshotDate ?? null,
-    days_since_snapshot: data.lastSnapshotDate ? daysBetween(data.lastSnapshotDate, D) : null,
+    last_value_date: data.lastValueDate ?? null,
+    days_since_values: data.lastValueDate ? daysBetween(data.lastValueDate, D) : null,
     alerts: computeAlerts({ data, D, year, dueSoonDays, assets, activeGoals, staleValue, unallocatedHoldings }),
   };
 }
@@ -264,9 +264,9 @@ function computeAlerts({ data, D, year, dueSoonDays, assets, activeGoals, staleV
       add('glide_path', `${g.goal_name}: target year is within ${GLIDE_PATH_YEARS} years and equity is ${(g.actual_equity_pct * 100).toFixed(0)}%. Start shifting to debt`);
     }
   }
-  if (!data.lastSnapshotDate) add('snapshot_overdue', 'No snapshot yet. Create one to start your journey');
-  else if (daysBetween(data.lastSnapshotDate, D) > SNAPSHOT_OVERDUE_DAYS) {
-    add('snapshot_overdue', `Last snapshot was ${daysBetween(data.lastSnapshotDate, D)} days ago, so a quarterly review was probably missed`);
+  if (!data.lastValueDate) add('values_overdue', 'No values entered yet. Update your values to start your journey');
+  else if (daysBetween(data.lastValueDate, D) > VALUES_OVERDUE_DAYS) {
+    add('values_overdue', `No values updated since ${displayDate(data.lastValueDate)}, so this month's Journey may be out of date`);
   }
   if (staleValue > 0) add('stale_values', 'Some values have not been updated in over 90 days');
 

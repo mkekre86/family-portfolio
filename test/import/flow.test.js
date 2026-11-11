@@ -372,16 +372,21 @@ test('CT-35 backfill adds history without moving today', () => withApp(async (ap
   await commit(app, batchId);
   assert.deepEqual((await dashboard(app, '2026-11-10')).summary, today);
   assert.equal((await dashboard(app, '2025-04-01')).summary.investments_total_paise, 500000);
-  await must(app.post('/snapshots', { asOfDate: '2025-03-31' }));
+  app.ctx.today = () => '2026-11-10';
+  await must(app.post('/snapshots/fill-missing'));
+  const march = (await must(app.get('/journey'))).points.find((p) => p.month === '2025-03');
+  assert.equal(march.investments_total_paise, 500000);
 }));
 
-test('CT-36 four quarterly backfills give four journey points in order', () => withApp(async (app) => {
+test('CT-36 four quarterly backfills fill the monthly Journey in order', () => withApp(async (app) => {
   const dates = ['2026-09-30', '2026-06-30', '2026-03-31', '2025-12-31'];
   await seedImport(app, backfill(100, dates[0]));
   for (const [i, d] of dates.slice(1).entries()) await commit(app, stageWithOwner(app, backfill(90 - i * 10, d)));
-  for (const d of dates) await must(app.post('/snapshots', { asOfDate: d }));
+  app.ctx.today = () => '2026-10-15';
+  await must(app.post('/snapshots/fill-missing'));
   const j = await must(app.get('/journey'));
-  assert.deepEqual(j.points.map((p) => p.as_of_date), [...dates].reverse());
+  assert.deepEqual(j.points.filter((p) => dates.includes(p.as_of_date)).map((p) => p.as_of_date), [...dates].reverse());
+  assert.equal(j.points.length, 11);
 }));
 
 test('CT-37 revert restores the pre-import state', () => withApp(async (app) => {

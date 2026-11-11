@@ -1,5 +1,5 @@
 // Pieces shared by the live dashboard and the frozen snapshot view.
-import { api, confirmDialog, fmt, h, statusBadge, table, toast } from '../lib.js';
+import { fmt, h, statusBadge, table } from '../lib.js';
 
 export function tile(label, value, sub, hero) {
   return h('div', { class: `tile${hero ? ' hero' : ''}` }, h('div', { class: 'k' }, label), h('div', { class: 'v' }, value), sub ? h('div', { class: 's' }, sub) : null);
@@ -42,18 +42,4 @@ export function breakdown(title, rows) {
     fill.style.width = `${total ? (r.value_paise / total) * 100 : 0}%`;
     return h('div', { class: 'meter-row' }, h('span', {}, r.key), h('span', {}, `${fmt.compact(r.value_paise)} · ${fmt.pct(total ? r.value_paise / total : 0, 0)}`), h('div', { class: 'meter' }, fill));
   }) : h('p', { class: 'muted' }, 'No values yet.'));
-}
-
-/** FR-14: asks before replacing a snapshot that already exists for the date. */
-export async function createSnapshotFlow(asOfDate, label) {
-  try {
-    await api('/snapshots', { method: 'POST', body: { asOfDate, label } });
-  } catch (err) {
-    if (err.code !== 'SNAPSHOT_EXISTS') throw err;
-    const yes = await confirmDialog(`A snapshot already exists for ${fmt.date(asOfDate)}. Replace it with the current figures?`, { title: 'Replace snapshot?', confirm: 'Replace' });
-    if (!yes) return false;
-    await api('/snapshots', { method: 'POST', body: { asOfDate, label, replace: true } });
-  }
-  toast(`Snapshot saved for ${fmt.date(asOfDate)}`);
-  return true;
 }

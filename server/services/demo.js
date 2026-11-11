@@ -1,9 +1,9 @@
-// `npm run demo`: fills demo.db with made-up data and two years of quarterly snapshots.
+// `npm run demo`: fills demo.db with made-up data: two years of quarterly values and a monthly Journey.
 import { addDays, valueFromUnits } from '../calc.js';
 import { nowIso, todayIso } from '../http.js';
 import { insertStarterGoals } from '../routes/system.js';
 import { saveBankBalance, saveLiabilityBalance } from './observations.js';
-import { createSnapshot } from './snapshot.js';
+import { fillMissingMonths } from './snapshot.js';
 
 const RUPEE = 100;
 const QUARTERS = 9;
@@ -85,5 +85,5 @@ export async function seedDemo(db) {
   })();
 
   const ctx = { db, config: { dataDir: null } };
-  for (const d of dates) await createSnapshot({ ...ctx, skipBackup: true }, { asOfDate: d, label: 'Demo quarterly review' });
+  await fillMissingMonths({ ...ctx, skipBackup: true });
 }

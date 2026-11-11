@@ -14,7 +14,7 @@ Turn the family's Excel portfolio tracker into a small local web app with a data
 ### 1.1 Goals
 1. **Record** every family financial asset, liability, insurance policy, SIP and recurring commitment, owned by any household member.
 2. **Assign** every rupee to a financial goal (emergency fund, annual commitments, education, retirement, etc.), with percentage splits.
-3. **Track the journey** with dated valuations and frozen monthly or quarterly snapshots, shown as trends over time.
+3. **Track the journey** with dated valuations and one snapshot per month, kept automatically and frozen once the month ends, shown as trends over time.
 4. **Support the process**: monthly, quarterly and annual review checklists, life-event playbooks and a decision log, so decisions follow rules instead of reactions.
 
 ### 1.2 Non-goals (out of scope for v1)
@@ -63,10 +63,10 @@ Turn the family's Excel portfolio tracker into a small local web app with a data
 ## 4. Core concepts
 
 1. **Entity vs observation.** An *entity* (a bank account, a holding) is stable. An *observation* (a balance or valuation on a date) is never overwritten. A new date means a new row. This is what makes history possible.
-2. **As-of date.** Every screen and calculation runs "as of" a date, defaulting to today. An entity's value as of date D is its **latest observation on or before D**.
+2. **As-of date.** Every screen and calculation runs "as of" a date. The top bar picks a month: the current month runs to today, and an earlier month is shown as at its last day. Update Values keeps an exact date, because statements and passbooks are not always dated at month-end. An entity's value as of date D is its **latest observation on or before D**.
 3. **Goal allocation by percentage.** Each bank account or holding is allocated to one or more goals by %. Allocations carry an effective-from date, so moving money between goals keeps its history. Any share not allocated (up to 100%) counts as **Unallocated**.
-4. **Snapshot.** A frozen record of every computed metric (net worth, each goal's % funded, etc.) on a date. Later edits to goals or assumptions **never change past snapshots**. The Journey screen is built from snapshots.
-5. **Review session.** A completed monthly, quarterly, annual or event checklist, with notes about decisions. It is normally linked to a snapshot.
+4. **Snapshot.** A record of every computed metric (net worth, each goal's % funded, etc.) for one calendar month. The current month's snapshot is **open** and refreshes itself whenever data changes. When the month ends it is **frozen** at its last day, and later edits to goals or assumptions **never change it**. A frozen month changes only when the user confirms a refresh. The Journey screen is built from snapshots.
+5. **Review session.** A completed monthly, quarterly, annual or event checklist, with notes about decisions. It is normally linked to a month's snapshot.
 
 ---
 
@@ -379,7 +379,7 @@ CREATE TABLE decision (                            -- decision journal
 ```
 **Seed checklist templates** (from the desk poster):
 - *Monthly:* All SIPs went through · Sinking-fund transfer done · Check insurance "due soon"
-- *Quarterly:* Update all values · Check % funded on every goal · Give unallocated money a goal · Create snapshot
+- *Quarterly:* Update all values · Check % funded on every goal · Give unallocated money a goal · Check this month's Journey
 - *Annual:* Step up SIPs with salary hikes · Revise goal costs (school fees) · Rebalance any goal >5% off equity target · Review term & health cover · Tax planning
 - *Event: Job change:* Transfer EPF (don't withdraw) · Confirm no gap in health cover · Update salary account / SIP debit bank
 - *Event: Bonus / windfall:* Emergency fund topped up first · Assign remainder to a goal
@@ -391,7 +391,9 @@ CREATE TABLE decision (                            -- decision journal
 ```sql
 CREATE TABLE snapshot (
   id INTEGER PRIMARY KEY,
-  as_of_date TEXT NOT NULL UNIQUE,                 -- one snapshot per date; re-run = replace (with confirmation)
+  as_of_date TEXT NOT NULL UNIQUE,                 -- month-end for frozen months, today for the open month
+  month TEXT NOT NULL UNIQUE,                      -- YYYY-MM, one snapshot per month (migration 006)
+  is_frozen INTEGER NOT NULL DEFAULT 1,            -- 0 only for the current month
   label TEXT,                                      -- "Nov 2026 quarterly review"
   created_at TEXT NOT NULL
 );
@@ -431,7 +433,7 @@ CREATE TABLE snapshot_breakdown (                  -- by owner and by asset clas
   PRIMARY KEY (snapshot_id, dimension, key)
 );
 ```
-Snapshots are **immutable**. No API edits snapshot rows. A snapshot can only be deleted, or replaced for the same date, after the user confirms.
+Frozen snapshots are **immutable**. No API edits their rows. A frozen month can only be deleted, or refreshed from current data, after the user confirms. The open month is rebuilt automatically under the same id, so review links survive. A frozen month is shown as **out of date** when a value or goal split dated in or before it is saved after it was frozen. A month with no values dated in it **carries the previous values forward** and is marked so.
 
 ### 5.9 Audit log
 
@@ -497,7 +499,7 @@ Bank total · Investments total · Liabilities total · Gross assets · **Net wo
 - Commitment due within 45 days
 - Equity drift above 5% on any goal
 - A goal's `target_year − Y ≤ 3` and `actual_equity_pct > 0.2` (glide-path reminder)
-- No snapshot in the last 100 days (a missed quarterly review)
+- No values saved in the last 31 days (this month's Journey may be out of date)
 - Stale values present
 - Nominee missing on any bank or investment account
 
@@ -520,7 +522,7 @@ Priority: **P1** = MVP, must ship · **P2** = next · **P3** = later
 ### 7.3 Updating values: the monthly/quarterly workflow (P1, the key screen)
 - **FR-7** An **"Update Values"** screen takes one as-of date (default today) and shows **all active bank accounts, holdings and liabilities in one editable grid**, grouped by owner. Columns: name · last value and its date · new units / price **or** new value · computed new value · change.
 - **FR-8** One **Save** writes all changed rows as observations for that date, in a single database transaction.
-- **FR-9** After saving, ask: *"Create a snapshot for {date}?"* → FR-14.
+- **FR-9** After saving, the current month's Journey point refreshes itself (FR-14). No prompt.
 - **FR-10** Keyboard friendly: Tab moves across, Enter moves down, and the grid works on a phone (stacked cards under 600 px wide).
 
 ### 7.4 Goal allocation (P1)
@@ -529,21 +531,21 @@ Priority: **P1** = MVP, must ship · **P2** = next · **P3** = later
 - **FR-13** Filters: owner, goal, "unallocated only".
 
 ### 7.5 Snapshots and journey (P1)
-- **FR-14** **Create snapshot** (button on the Dashboard and the Update Values screen): computes everything in §6 for date D and writes the `snapshot_*` rows in one transaction. If a snapshot already exists for D, confirm before replacing it.
-- **FR-15** **Journey** screen, built from snapshots only:
+- **FR-14** **Monthly snapshots**, kept automatically: when the Journey is read and at startup, the app freezes every month that has ended (computed at its last day), adds frozen snapshots for the months since the latest one, and refreshes the open month. Months before the first snapshot, or deleted ones, come back only through **Add missing months**. Refreshing a frozen month needs confirmation and takes a backup first.
+- **FR-15** **Journey** screen, one point per month, built from snapshots only:
   - Net worth over time (line), with gross assets and liabilities
   - Asset-class mix over time (stacked area or stacked bar)
   - Each goal's % funded over time (multi-line, one line per goal, with goal filter chips)
   - Owner split over time (stacked bar)
   - Earmarked vs unallocated over time
-  - A table of all snapshots: date, net worth, change since previous (₹ and %), number of goals on track
-- **FR-16** Pick any past snapshot to view its frozen dashboard, read-only, with the label "as of {date}".
-- **FR-17** Compare two snapshots side by side: summary metrics and each goal's metrics, with differences shown.
+  - A table of all months: month, status (open, frozen, out of date, no new values), net worth, change since previous (₹ and %), number of goals on track, with Refresh and Delete for frozen months
+- **FR-16** Pick any month to view its dashboard, read-only, with its status and "as of {date}".
+- **FR-17** Compare two months side by side: summary metrics and each goal's metrics, with differences shown.
 
 ### 7.6 Dashboard (P1)
 - **FR-18** Shows the §6.4 metrics and §6.5 alerts as of today, with a date picker for live "as of" views.
 - **FR-19** A goals table matching the Excel Goals sheet columns, with colour-coded status (and a text label, not colour alone).
-- **FR-20** "Last snapshot: {date} ({n} days ago)", and a prompt when it's more than 100 days.
+- **FR-20** "Values last updated {date} ({n} days ago)", and an alert when it's more than 31 days.
 
 ### 7.7 Reviews and decisions (P1)
 - **FR-21** **Start review** → choose monthly, quarterly, annual or event → the checklist is created from the templates → tick items, add comments and notes → optionally link to the snapshot taken in the same session → save.
@@ -552,7 +554,7 @@ Priority: **P1** = MVP, must ship · **P2** = next · **P3** = later
 - **FR-24** Checklist templates can be edited in Settings.
 
 ### 7.8 Data safety and portability (P1)
-- **FR-25** **Automatic backup** on every server start, and before every snapshot or import: copy the database to `<dataDir>/backups/portfolio-YYYYMMDD-HHmmss.db` (SQLite online backup API) and keep the newest `backup_keep` (20).
+- **FR-25** **Automatic backup** on every server start, and before every import, frozen-month refresh, month delete or "Add missing months" (the open month's automatic refresh only rewrites derived figures, so it takes none): copy the database to `<dataDir>/backups/portfolio-YYYYMMDD-HHmmss.db` (SQLite online backup API) and keep the newest `backup_keep` (20).
 - **FR-26** **Export:** (a) a full JSON export of all tables, (b) one CSV per table in a zip, (c) a "download database file" button.
 - **FR-27** **Restore:** from a JSON export or a `.db` backup. Validate the file and its schema version, take a backup first, then replace. Confirm with typed text ("RESTORE").
 
@@ -575,7 +577,7 @@ Responsive layout: a top bar with the household name and the as-of date picker. 
 
 | Screen | Main contents |
 |---|---|
-| Dashboard | Metric tiles, alerts, goals table, owner and asset-class breakdowns, "Create snapshot" |
+| Dashboard | Metric tiles, alerts, goals table, owner and asset-class breakdowns, "Update values" |
 | Update Values | Bulk grid (FR-7 to FR-10) |
 | Goals | List with metrics; add/edit form; goal detail with its history chart and the assets earmarked to it |
 | Allocations | FR-11 to FR-13 |
@@ -642,9 +644,9 @@ All money in requests and responses is in **paise (integers)**. The UI converts.
 | `GET /allocations?asOf=` · `PUT /allocations/:assetKind/:assetId` | Body `{effectiveFrom, splits:[{goalId,pct}]}`; replaces the splits in force |
 | `.../sips`, `.../insurance`, `.../commitments` | Create, read, update, delete |
 | `GET /dashboard?asOf=YYYY-MM-DD` | All §6.4 metrics, goal metrics and alerts (live) |
-| `POST /snapshots` `{asOfDate,label,replace?}` · `GET /snapshots` · `GET /snapshots/:id` · `DELETE /snapshots/:id` | Snapshots |
-| `GET /journey` | Time series built from snapshots for the charts |
-| `GET /compare?a=:id&b=:id` | Comparison of two snapshots |
+| `GET /snapshots` · `GET /snapshots/months` · `GET /snapshots/:id` · `POST /snapshots/:id/refresh?confirm=1` · `POST /snapshots/fill-missing` · `DELETE /snapshots/:id?confirm=1` | Monthly snapshots. Delete refuses the open month |
+| `GET /journey` | Monthly series built from snapshots for the charts, with each month's status and any missing months |
+| `GET /compare?a=:id&b=:id` | Comparison of two months |
 | `.../reviews`, `.../checklist-templates`, `.../decisions` | Process |
 | `GET/PUT /settings`, `.../lookups` | Configuration |
 | `GET /export/json` · `GET /export/csv` · `GET /export/db` | Export |
@@ -928,7 +930,7 @@ Upload PDF + password  →  1 Validate & hash file  →  2 Extract text (memory)
   - **Approved "save as ISIN change"** → insert `isin_map` (`source='import_confirmed'`).
 - Write `audit_log` entries and set the batch to `committed` with its counts.
 
-**Step 12:** offer *"Create a snapshot as of {statement_date}?"*. Default yes when `statement_date` is within the last 31 days.
+**Step 12:** the Journey updates itself. The statement's month refreshes if it is the open month, otherwise it shows as out of date until the user refreshes it.
 
 ### 12.8 Undo
 - **FR-41** *Revert batch* is available for the **most recent committed batch** that no later batch or manual edit depends on. It deletes the valuations and transactions tagged with the batch, deletes holdings and accounts the batch created (if nothing else references them), undoes the status changes and allocation carry-overs recorded in the audit log, and marks the batch `reverted`.
@@ -953,7 +955,7 @@ Upload PDF + password  →  1 Validate & hash file  →  2 Extract text (memory)
 | # | Scenario | What happens |
 |---|---|---|
 | S1 | **First import** of your own MF CAS after manually entering holdings | Owner prompts appear once (remembered). Manual holdings get `link_manual` prompts. Unknown funds → New holdings (unallocated). Commit → snapshot |
-| S2 | **Monthly routine:** both spouses' CAS imported one after the other | No prompts except genuinely new funds. Each import touches only its own scope. Two batches → one snapshot |
+| S2 | **Monthly routine:** both spouses' CAS imported one after the other | No prompts except genuinely new funds. Each import touches only its own scope. Both update the same open month |
 | S3 | **Child's minor demat** appears in your NSDL CAS | PAN rules skipped. You map the account to Child 1 once. Future imports go to Child 1 automatically |
 | S4 | **Joint folio** with spouse as second holder | Defaults to the first holder. You can choose Joint once and remember it for that account |
 | S5 | **You sold a fund fully** | Detailed CAS shows a redemption → Close proposed. You approve. Its goal's earmarked value drops, and the proceeds show up when you update your bank balance |
@@ -961,7 +963,7 @@ Upload PDF + password  →  1 Validate & hash file  →  2 Extract text (memory)
 | S7 | **AMC merges** two schemes you had for different goals | Merge proposal with a weighted goal split (60/40 example) for you to confirm |
 | S8 | **Stock split / ISIN change** | First time: R5 suggests a successor and you approve "save as ISIN change". Later: applied automatically through `isin_map` |
 | S9 | **Wrong file** (old period, or a different PAN's CAS) | Incomplete-statement guard fires, or owner prompts look unfamiliar. You discard the batch; nothing changes |
-| S10 | **Backfill history:** import CAS statements for each past quarter since 2016 | Observations added at past dates. You can then create back-dated snapshots, and the Journey screen shows the full history |
+| S10 | **Backfill history:** import CAS statements for each past quarter since 2016 | Observations added at past dates. "Add missing months" then creates the back-dated months, and the Journey screen shows the full history |
 | S11 | **Summary CAS** with a fund missing | Possible-redemption prompt: you choose Close (with date) or Missing |
 | S12 | **Statement layout changed** by the RTA | "Unrecognised format" error or cross-check warnings. Nothing committed. Adapter updated in a later release |
 
@@ -1001,7 +1003,7 @@ Use a fixed date of **D = 2026-11-10** in tests.
 | AT-3 | Commitment ₹60,000 quarterly + a non-employer policy premium ₹30,000; Annual Commitments goal in `annual_commitments` mode | cost_today ₹2,70,000 · monthly sinking fund ₹22,500 |
 | AT-4 | Allocate one holding 60% to A and 50% to B on the same date | 409 rejected |
 | AT-5 | Change an allocation on 01-Dec-2026 | old row ends 30-Nov-2026; dashboard as of 15-Nov uses the old split, as of 15-Dec the new one |
-| AT-6 | Create a snapshot, then change the goal's inflation | the snapshot's values are unchanged; the live dashboard changes |
+| AT-6 | Let a month end, then change the goal's inflation | the frozen month's values are unchanged; the open month and the live dashboard change |
 | AT-7 | Valuations on 01-Oct and 01-Nov; dashboard as of 15-Oct | uses the 01-Oct value |
 | AT-8 | Enter data → `Stop.command` → `Start.command` | all data present; a backup file was created on start |
 | AT-9 | Health policy next due 20-Mar-2027, D = 2027-02-10 | "Due soon" alert (within 45 days) |
@@ -1072,8 +1074,8 @@ Fixtures are synthetic (§12.12). "Self" = PAN-like `ABCDE1234F` → last4 `234F
 | # | Test | Expected |
 |---|---|---|
 | CT-34 | Commit | backup file created first; everything in one transaction (a forced error mid-commit leaves the DB unchanged) |
-| CT-35 | Import a CAS dated 2025-03-31 when a holding's latest value is 2026-10-31 | observation inserted at 2025-03-31; dashboard "today" unchanged; dashboard as of 2025-04-01 uses the imported value; a back-dated snapshot can be created |
-| CT-36 | Import 4 quarterly CAS fixtures (backfill), create a snapshot for each date | the Journey screen shows 4 points in date order |
+| CT-35 | Import a CAS dated 2025-03-31 when a holding's latest value is 2026-10-31 | observation inserted at 2025-03-31; dashboard "today" unchanged; dashboard as of 2025-04-01 uses the imported value; "Add missing months" creates March 2025 with the imported value |
+| CT-36 | Import 4 quarterly CAS fixtures (backfill), then add missing months | the Journey shows every month in order, with the 4 quarter-ends among them |
 | CT-37 | Revert the latest batch | its valuations, transactions and created holdings/accounts removed; closes, links and allocation carry-overs undone; batch `reverted`; dashboard equals the pre-import figures |
 | CT-38 | Try to revert an older batch when a newer one depends on it | refused with a message; restore-from-backup offered |
 | CT-39 | Detailed CAS imported twice for consecutive months with overlapping transactions | no duplicate `holding_transaction` rows |
@@ -1102,7 +1104,7 @@ Fixtures are synthetic (§12.12). "Self" = PAN-like `ABCDE1234F` → last4 `234F
 
 **Working rules for Claude Code**
 - Ask before adding dependencies, changing the money unit, or changing any formula in §6.
-- Never change past snapshot rows in code.
+- Never change frozen snapshot rows without the user's confirmation.
 - Write tests alongside each step; `npm test` must pass before moving on.
 - Keep each screen's JS module under about 400 lines; split it if larger.
 

@@ -39,7 +39,7 @@ Upload → `pipeline.js` (validate, hash) → `worker.js` (pdf.js extraction plu
 - An observation is never overwritten by a later date. Same date replaces that row. As-of date D uses the latest observation on or before D.
 - Closed and linked holdings stay in calculations: their zero observation handles later dates, and past dates still need their value.
 - Allocation changes end the old row and insert a new one. Past rows are never edited.
-- Snapshot rows are never updated. Only delete, or replace with confirmation.
+- One snapshot per month (`services/snapshot.js`). The current month is open and rebuilt automatically by `syncMonths`. Frozen months are never changed without the user's confirmation: only refresh or delete, each after a backup.
 - Never store full account, folio, DP/client or PAN numbers. Only `*_last4` and salted hashes. PDFs and passwords stay in memory and out of logs.
 - Imports change only units, price, value and status. Never owner, allocations, confirmed asset class or notes.
 - User data never reaches `innerHTML`. Use `h()`.

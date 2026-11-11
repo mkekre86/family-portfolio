@@ -1,7 +1,6 @@
 // Update Values: the bulk monthly and quarterly entry grid (FR-7 to FR-10).
-import { api, confirmDialog, fmt, guard, h, state, table, toast } from '../lib.js';
+import { api, fmt, guard, h, state, table, toast } from '../lib.js';
 import { rerender } from '../app.js';
-import { createSnapshotFlow } from './parts.js';
 
 const numberInput = (label, col, oninput) => h('input', { type: 'number', step: 'any', min: 0, inputmode: 'decimal', 'aria-label': label, 'data-col': col, oninput });
 const isStale = (date) => date && (Date.parse(state.asOf) - Date.parse(date)) / 86400000 > 90;
@@ -80,15 +79,19 @@ export async function renderUpdate(el) {
     const count = payload.bank.length + payload.holdings.length + payload.liabilities.length;
     if (!count) { toast('Nothing to save. Enter at least one new value.'); return; }
     await api('/observations/bulk', { method: 'POST', body: payload });
-    toast(`Saved ${count} value${count > 1 ? 's' : ''}`);
-    if (await confirmDialog(`Create a snapshot for ${fmt.date(date)}?`, { title: 'Create snapshot?', confirm: 'Create snapshot' })) await createSnapshotFlow(date);
+    toast(`Saved ${count} value${count > 1 ? 's' : ''}. Journey updated.`);
     rerender();
   });
 
   const tableEl = table(['Name', { label: 'Last value', num: true }, 'Units', 'New price or value', { label: 'New value', num: true }, { label: 'Change', num: true }], body, { class: 'cards' });
   enterMovesDown(tableEl);
+  // Passbooks and statements are not always dated at month-end, so values keep an exact date.
+  const dateInput = h('input', { type: 'date', value: date, 'aria-label': 'Date of these values', onchange: (e) => {
+    if (e.target.value) { state.asOf = e.target.value; rerender(); }
+  } });
   el.append(h('h1', {}, `Update Values, as of ${fmt.date(date)}`),
-    h('p', { class: 'muted' }, 'Fill in only what changed. Tab moves across, Enter moves down. Change the date at the top of the page.'),
+    h('label', { class: 'field', style: 'max-width:16rem' }, h('span', { class: 'label' }, 'Values are dated'), dateInput),
+    h('p', { class: 'muted' }, 'Fill in only what changed. Tab moves across, Enter moves down. The Journey for this month updates itself when you save.'),
     body.length ? tableEl : h('p', { class: 'muted' }, 'Add bank accounts, holdings or loans under Accounts first.'),
     h('div', { class: 'actions' }, h('button', { class: 'primary', onclick: save }, 'Save all')));
 }

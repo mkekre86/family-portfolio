@@ -87,7 +87,7 @@ export async function renderReview(el, id) {
   });
   const notes = h('textarea', { rows: 4 }, review.notes ?? '');
   const doneBy = h('input', { type: 'text', value: review.done_by ?? '', autocomplete: 'off' });
-  const snap = h('select', {}, h('option', { value: '' }, 'None'), snapshots.map((s) => h('option', { value: s.id, selected: s.id === review.snapshot_id }, fmt.date(s.as_of_date))));
+  const snap = h('select', {}, h('option', { value: '' }, 'None'), snapshots.map((s) => h('option', { value: s.id, selected: s.id === review.snapshot_id }, fmt.month(s.month))));
 
   const save = () => guard(async () => {
     await api(`/reviews/${id}`, { method: 'PUT', body: {
@@ -110,6 +110,6 @@ export async function renderReview(el, id) {
     h('div', { class: 'form-grid', style: 'margin-top:1rem' },
       h('label', { class: 'field wide' }, h('span', { class: 'label' }, 'What we discussed'), notes, h('div', { class: 'hint' }, "Don't store full account numbers or passwords.")),
       h('label', { class: 'field' }, h('span', { class: 'label' }, 'Done by'), doneBy),
-      h('label', { class: 'field' }, h('span', { class: 'label' }, 'Linked snapshot'), snap)),
+      h('label', { class: 'field' }, h('span', { class: 'label' }, 'Linked month'), snap)),
     h('div', { class: 'actions' }, h('button', { class: 'primary', onclick: save }, 'Save review'), h('button', { onclick: remove }, 'Delete')));
 }

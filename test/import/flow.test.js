@@ -327,6 +327,21 @@ test('CT-32 only this statement\'s scope can go missing', () => withApp(async (a
   assert.equal(items(app, batchId, 'possible_redemption').length, 0);
 }));
 
+test('CT-32 a joint folio in someone else\'s statement covers only that folio', () => withApp(async (app) => {
+  const C = { code: 'C1', name: 'Fund C Equity Direct', isin: 'INF000CCC333', units: 10, nav: 100 };
+  const D = { code: 'D1', name: 'Fund D Equity Direct', isin: 'INF000DDD444', units: 10, nav: 100 };
+  await seedImport(app, detailed([A, B]));
+  const spouseStatement = detailedText({ ...next, folios: [{ folio: '888001', holder: SPOUSE, schemes: [C] }, { folio: '999001', holder: SPOUSE, joint: [SELF], schemes: [D] }] });
+  const { batchId } = importText(app, spouseStatement);
+  for (const item of items(app, batchId, 'unmapped_owner')) {
+    const member = JSON.parse(item.proposal).kind === 'joint' ? 'Self' : 'Spouse';
+    decide(app, batchId, item, 'approved', { member_id: memberId(app, member), remember: true });
+  }
+  assert.equal(items(app, batchId, 'missing').length, 0);
+  assert.equal(items(app, batchId, 'possible_redemption').length, 0);
+  assert.equal(JSON.parse(app.db.prepare('SELECT counts FROM import_batch WHERE id = ?').get(batchId).counts).incomplete, false);
+}));
+
 test('CT-33 mostly-absent statement needs an override', () => withApp(async (app) => {
   const funds = Array.from({ length: 5 }, (_, i) => ({ code: `F${i}`, name: `Fund Equity ${i}`, isin: `INF000FU${i}00${i}`.padEnd(12, 'X'), units: 10, nav: 100 }));
   await seedImport(app, detailed(funds));

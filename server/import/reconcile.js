@@ -26,10 +26,15 @@ function hasAllocations(db, holdingId, date) {
     AND (effective_to IS NULL OR effective_to >= ?)`).get(holdingId, date, date));
 }
 
-/** A statement can only speak for holdings it covers, so a spouse's or an EPF holding is never "missing". */
+const heldInOwnName = (record) => JSON.parse(record.holders ?? '[]').filter((h) => h.role !== 'guardian').length <= 1;
+
+/**
+ * A statement can only speak for holdings it covers, so a spouse's or an EPF holding is never "missing".
+ * A joint account can sit in another person's statement, so it covers that account only, not all its owner's holdings.
+ */
 function holdingsInScope(db, batch, records) {
   const hashes = new Set(records.map((r) => r.account_hash));
-  const members = new Set(records.map((r) => r.resolved_member_id));
+  const members = new Set(records.filter(heldInOwnName).map((r) => r.resolved_member_id));
   const fam = family(batch.format);
   return db.prepare(`SELECT h.*, a.account_hash, a.statement_source FROM holding h
     JOIN investment_account a ON a.id = h.investment_account_id WHERE h.status = 'active'`).all()

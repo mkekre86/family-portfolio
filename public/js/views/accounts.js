@@ -8,6 +8,13 @@ function latest(row) {
   return [fmt.inr(row.latest_paise), h('div', { class: 'muted' }, fmt.date(row.latest_date))];
 }
 
+// Shows the maturity date, flagged once it has passed while the account is still open.
+function maturity(row) {
+  if (!row.maturity_date) return '';
+  const open = row.is_active === 1 || row.status === 'active';
+  return [fmt.date(row.maturity_date), open && row.maturity_date < todayIso() ? h('div', {}, h('span', { class: 'badge status-warn' }, 'Matured')) : null];
+}
+
 function holdingBadges(row) {
   return [
     h('span', { class: 'badge' }, row.holding_key ? 'Imported' : 'Manual'),
@@ -21,7 +28,7 @@ const bank = (el, c) => crudSection(el, {
   title: 'Bank Account', endpoint: '/bank-accounts', deactivate: { is_active: 0 }, defaults: { is_active: 1 },
   columns: [
     { label: 'Bank', value: (r) => [r.bank_name, ' ', activeBadge(r.is_active)] }, { label: 'Owner', value: (r) => r.owner_name }, { label: 'Type', value: (r) => r.account_type },
-    { label: 'Last 4', value: (r) => r.account_last4 ?? '' }, { label: 'Purpose', value: (r) => r.purpose }, { label: 'Nominee', value: (r) => yesNo(r.nominee_registered) }, { label: 'Latest balance', num: true, value: latest },
+    { label: 'Last 4', value: (r) => r.account_last4 ?? '' }, { label: 'Purpose', value: (r) => r.purpose }, { label: 'Matures', value: maturity }, { label: 'Nominee', value: (r) => yesNo(r.nominee_registered) }, { label: 'Latest balance', num: true, value: latest },
   ],
   fields: () => [
     { name: 'owner_member_id', label: 'Owner', type: 'select', numeric: true, required: true, options: c.members },
@@ -29,6 +36,7 @@ const bank = (el, c) => crudSection(el, {
     { name: 'account_type', label: 'Type', type: 'select', required: true, options: c.lookup('bank_account_type') },
     { name: 'purpose', label: 'Purpose', type: 'select', required: true, options: c.lookup('bank_purpose') },
     { name: 'account_last4', label: 'Last 4 characters', max: 4, hint: 'Never the full number' },
+    { name: 'maturity_date', label: 'Maturity date', type: 'date', hint: 'For FDs and RDs. Update it when you renew' },
     { name: 'nominee_registered', label: 'Nominee registered', type: 'triState' },
     { name: 'nominee_name', label: 'Nominee name' }, activeField, noteField,
   ],
@@ -61,7 +69,7 @@ async function holdings(el, c) {
     filter: (r) => !missingOnly.checked || r.missing_since,
     columns: [
       { label: 'Name', value: (r) => [r.name, h('div', {}, holdingBadges(r))] }, { label: 'Account', value: (r) => r.account_label }, { label: 'Owner', value: (r) => r.owner_name },
-      { label: 'Instrument', value: (r) => r.instrument }, { label: 'Class', value: (r) => r.asset_class }, { label: 'Latest value', num: true, value: latest },
+      { label: 'Instrument', value: (r) => r.instrument }, { label: 'Class', value: (r) => r.asset_class }, { label: 'Matures', value: maturity }, { label: 'Latest value', num: true, value: latest },
     ],
     extra: (r, reload) => (r.status === 'active' ? h('button', { onclick: () => formDialog({
       title: `Close ${r.name}`, intro: 'Use this when a holding is redeemed or sold. Its history is kept.',

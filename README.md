@@ -40,7 +40,7 @@ The demo uses its own database, `demo.db`, so it never touches your real figures
 
 1. **Monthly or quarterly:** open **Update Values**, enter what changed and press **Save all**. This month's Journey updates itself, and it is frozen when the month ends.
 2. **Import:** alternatively, upload your CAS PDFs under **Import**. Review each proposed change, then commit.
-3. **Allocations:** give any unallocated money a goal.
+3. **Allocations:** give any unallocated money a goal. Tick several rows to give them one split together.
 4. **Reviews:** tick off the checklist and note any decisions.
 5. **Journey:** see how things have changed.
 

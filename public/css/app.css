@@ -143,6 +143,8 @@ tr.group td { background: var(--surface-2); font-weight: 600; }
 .status-warn { background: var(--warn-bg); color: var(--warn); }
 .status-bad { background: var(--bad-bg); color: var(--bad); }
 .alloc-chips { display: flex; flex-wrap: wrap; gap: .3rem; }
+.selection-bar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; background: var(--info-bg); padding: .5rem .75rem; border-radius: 8px; margin-bottom: .75rem; }
+.selection-bar span { font-weight: 600; margin-right: auto; }
 .meter-row { display: grid; grid-template-columns: 1fr auto; gap: .1rem .75rem; margin-bottom: .55rem; font-size: .93rem; }
 .meter { grid-column: 1 / -1; height: 8px; background: var(--surface-2); border-radius: 4px; overflow: hidden; }
 .meter > i { display: block; height: 100%; background: var(--series-1); border-radius: 4px; }

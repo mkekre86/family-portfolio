@@ -27,7 +27,7 @@ test('AT-11 setup wizard runs once', () => withApp(async (app) => {
 test('health reports version and schema', () => withApp(async (app) => {
   const h = await must(app.get('/health'));
   assert.equal(h.status, 'ok');
-  assert.equal(h.schemaVersion, 6);
+  assert.equal(h.schemaVersion, 7);
 }));
 
 test('AT-2 units × NAV through the API, 100% earmarked', () => withApp(async (app) => {
@@ -58,6 +58,41 @@ test('AT-4 over-allocation is rejected with 409', () => withApp(async (app) => {
   const h = await holdingWithValue(app, 100);
   const r = await app.put(`/allocations/holding/${h.id}`, { effectiveFrom: D, splits: [{ goalId: a.id, pct: 0.6 }, { goalId: b.id, pct: 0.5 }] });
   assert.equal(r.status, 409);
+}));
+
+test('FR-11 bulk allocation applies one split to several assets and keeps history', () => withApp(async (app) => {
+  const a = await addGoal(app, 'A');
+  const b = await addGoal(app, 'B');
+  const h1 = await holdingWithValue(app, 1000, '2026-01-01');
+  const h2 = await holdingWithValue(app, 3000, '2026-01-01');
+  const bank = await must(app.post('/bank-accounts', { owner_member_id: memberId(app, 'Self'), bank_name: 'B', account_type: 'Fixed Deposit', purpose: 'Other' }));
+  await must(app.post(`/bank-accounts/${bank.id}/balances`, { asOfDate: '2026-01-01', balance: 2000 }));
+  await must(app.put(`/allocations/holding/${h1.id}`, { effectiveFrom: '2026-01-01', splits: [{ goalId: b.id, pct: 1 }] }));
+
+  const assets = [{ kind: 'holding', id: h1.id }, { kind: 'holding', id: h2.id }, { kind: 'bank_account', id: bank.id }];
+  const r = await must(app.put('/allocations/bulk', { effectiveFrom: '2026-06-01', assets, splits: [{ goalId: a.id, pct: 0.6 }, { goalId: b.id, pct: 0.4 }] }));
+  assert.equal(r.updated, 3);
+  const earmark = (d, id) => d.goals.find((g) => g.goal_id === id).earmarked_paise;
+  const june = await dashboard(app, '2026-06-15');
+  assert.equal(earmark(june, a.id), 3600);
+  assert.equal(earmark(june, b.id), 2400);
+  // h1's earlier split still applies before the effective date.
+  const march = await dashboard(app, '2026-03-15');
+  assert.equal(earmark(march, b.id), 1000);
+  assert.equal(app.db.prepare("SELECT effective_to FROM allocation WHERE asset_id = ? AND asset_kind = 'holding' AND effective_from = '2026-01-01'").get(h1.id).effective_to, '2026-05-31');
+}));
+
+test('FR-11 bulk allocation changes nothing when any part is invalid', () => withApp(async (app) => {
+  const a = await addGoal(app, 'A');
+  const h = await holdingWithValue(app, 100);
+  const count = () => app.db.prepare('SELECT COUNT(*) AS n FROM allocation').get().n;
+  const split = [{ goalId: a.id, pct: 1 }];
+  assert.equal((await app.put('/allocations/bulk', { effectiveFrom: D, assets: [{ kind: 'holding', id: h.id }, { kind: 'holding', id: 9999 }], splits: split })).status, 404);
+  assert.equal((await app.put('/allocations/bulk', { effectiveFrom: D, assets: [{ kind: 'holding', id: h.id }], splits: [{ goalId: a.id, pct: 1.2 }] })).status, 400);
+  assert.equal((await app.put('/allocations/bulk', { effectiveFrom: D, assets: [], splits: split })).status, 400);
+  assert.equal((await app.put('/allocations/bulk', { effectiveFrom: D, assets: [{ kind: 'holding', id: h.id }, { kind: 'holding', id: h.id }], splits: split })).status, 400);
+  assert.equal((await app.put('/allocations/bulk', { effectiveFrom: D, assets: [{ kind: 'liability', id: 1 }], splits: split })).status, 400);
+  assert.equal(count(), 0);
 }));
 
 test('AT-5 changing an allocation keeps history', () => withApp(async (app) => {

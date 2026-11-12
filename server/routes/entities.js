@@ -62,6 +62,7 @@ export function bankAccountsRouter(ctx) {
       purpose: { type: 'lookup', category: 'bank_purpose', required: true },
       nominee_registered: { type: 'bool' },
       nominee_name: { type: 'text', max: 80 },
+      maturity_date: { type: 'date' },
       notes,
       is_active: { ...active, default: 1 },
     },

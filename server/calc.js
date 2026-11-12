@@ -258,6 +258,17 @@ function computeAlerts({ data, D, year, dueSoonDays, assets, activeGoals, staleV
     const days = daysBetween(D, c.next_due_date);
     if (days >= 0 && days <= dueSoonDays) add('commitment_due', `Due soon: ${c.item} on ${displayDate(c.next_due_date)} (${days} days)`);
   }
+  // FDs, RDs and bonds with a maturity date: warn ahead, and keep reminding while money sits in a matured one.
+  for (const a of assets) {
+    const date = a.row.maturity_date;
+    if (!date || (a.kind === 'holding' && a.row.status !== 'active')) continue;
+    const name = a.kind === 'bank_account'
+      ? `${a.row.bank_name} ${a.row.account_type}${a.row.account_last4 ? ` ••${a.row.account_last4}` : ''}`
+      : a.row.name;
+    const days = daysBetween(D, date);
+    if (days < 0 && a.value > 0) add('matured', `Matured: ${name} matured on ${displayDate(date)}. Renew it (update the maturity date) or close it`);
+    else if (days >= 0 && days <= dueSoonDays) add('maturity_due', `Maturing soon: ${name} matures on ${displayDate(date)} (${days} days)`);
+  }
   for (const g of activeGoals) {
     if (g.drift_flag) add('equity_drift', `${g.goal_name}: equity is ${(g.equity_drift * 100).toFixed(1)} points off target, so rebalancing is due`);
     if (g.target_year != null && g.target_year - year <= GLIDE_PATH_YEARS && g.actual_equity_pct > GLIDE_PATH_EQUITY) {

@@ -84,6 +84,22 @@ test('AT-9 insurance due-soon alert', () => {
   assert.ok(r.alerts.some((a) => a.type === 'insurance_due'));
 });
 
+test('FD maturity alerts for bank accounts and holdings', () => {
+  const obs = [{ as_of_date: '2027-01-01', value_paise: 100000 }];
+  const bank = (over) => ({ id: 1, owner_name: 'Self', purpose: 'Other', bank_name: 'SBI', account_type: 'Fixed Deposit', account_last4: '2222', observations: obs, ...over });
+  const holding = (over) => ({ id: 2, owner_name: 'Self', status: 'active', name: 'Corp FD', instrument: 'Fixed Deposit', asset_class: 'Debt', observations: obs, ...over });
+  const types = (data) => calc.computeDashboard(emptyData(data), '2027-02-10').alerts.filter((a) => a.type.startsWith('matur'));
+
+  const soon = types({ banks: [bank({ maturity_date: '2027-03-01' })] });
+  assert.equal(soon.length, 1);
+  assert.equal(soon[0].type, 'maturity_due');
+  assert.match(soon[0].message, /SBI Fixed Deposit ••2222 matures on .* \(19 days\)/);
+  assert.equal(types({ banks: [bank({ maturity_date: '2027-12-01' })] }).length, 0, 'beyond the due-soon window');
+  assert.equal(types({ holdings: [holding({ maturity_date: '2027-02-01' })] })[0].type, 'matured');
+  assert.equal(types({ holdings: [holding({ maturity_date: '2027-02-01', status: 'closed' })] }).length, 0, 'closed holdings stay quiet');
+  assert.equal(types({ banks: [bank({ maturity_date: '2027-02-01', observations: [{ as_of_date: '2027-02-05', value_paise: 0 }] })] }).length, 0, 'paid out');
+});
+
 test('stale values and net worth', () => {
   const r = calc.computeDashboard(emptyData({
     banks: [{ id: 1, owner_name: 'Self', purpose: 'Sinking Fund', observations: [{ as_of_date: '2026-01-01', value_paise: 500 }] }],

@@ -89,33 +89,61 @@ export function replaceSplits(db, kind, assetId, effectiveFrom, splits) {
   for (const s of splits) insert.run(kind, assetId, s.goalId, s.pct, effectiveFrom, nowIso());
 }
 
+const ASSET_KINDS = ['bank_account', 'holding'];
+
+function needAsset(db, assetKind, rawId) {
+  const assetId = requireInt(rawId);
+  if (!ASSET_KINDS.includes(assetKind)) throw new ApiError(400, 'VALIDATION', 'Unknown asset kind');
+  if (!db.prepare(`SELECT 1 FROM ${assetKind} WHERE id = ?`).get(assetId)) throw new ApiError(404, 'NOT_FOUND', 'Asset not found');
+  return assetId;
+}
+
+/** FR-11: each goal once, each share above 0% and the total at most 100%. */
+function checkSplits(db, splits) {
+  if (!Array.isArray(splits)) throw new ApiError(400, 'VALIDATION', 'splits must be a list');
+  const seen = new Set();
+  for (const s of splits) {
+    if (!(s.pct > 0 && s.pct <= 1)) throw new ApiError(400, 'VALIDATION', 'Each percentage must be above 0% and at most 100%', { pct: 'Out of range' });
+    if (seen.has(s.goalId)) throw new ApiError(400, 'VALIDATION', 'A goal can appear only once');
+    seen.add(s.goalId);
+    if (!db.prepare('SELECT 1 FROM goal WHERE id = ?').get(s.goalId)) throw new ApiError(404, 'NOT_FOUND', 'Goal not found');
+  }
+  const total = splits.reduce((sum, s) => sum + s.pct, 0);
+  if (total > 1 + PCT_EPSILON) throw new ApiError(409, 'OVER_ALLOCATED', `Allocations add up to ${(total * 100).toFixed(1)}%. The maximum is 100%.`);
+  return splits;
+}
+
+function saveSplits(db, assetKind, assetId, effectiveFrom, splits) {
+  replaceSplits(db, assetKind, assetId, effectiveFrom, splits);
+  audit(db, 'allocation', assetId, 'update', { kind: [null, assetKind], effectiveFrom: [null, effectiveFrom], splits: [null, splits] });
+}
+
 export function allocationsRouter(ctx) {
   const router = express.Router();
   router.get('/', (req, res) => res.json({ asOf: asOfParam(req), assets: allocationList(ctx.db, asOfParam(req)) }));
 
+  // One split applied to several assets, all or nothing. Each asset's old split ends the day before.
+  router.put('/bulk', (req, res) => {
+    const { db } = ctx;
+    const effectiveFrom = requireDate(req.body?.effectiveFrom, 'effectiveFrom');
+    const assets = req.body?.assets;
+    if (!Array.isArray(assets) || !assets.length) throw new ApiError(400, 'VALIDATION', 'Select at least one asset');
+    const targets = assets.map((a) => ({ kind: a?.kind, id: needAsset(db, a?.kind, a?.id) }));
+    if (new Set(targets.map((t) => `${t.kind}:${t.id}`)).size !== targets.length) throw new ApiError(400, 'VALIDATION', 'An asset can appear only once');
+    const splits = checkSplits(db, req.body?.splits);
+    db.transaction(() => {
+      for (const t of targets) saveSplits(db, t.kind, t.id, effectiveFrom, splits);
+    })();
+    res.json({ updated: targets.length });
+  });
+
   router.put('/:assetKind/:assetId', (req, res) => {
     const { db } = ctx;
     const { assetKind } = req.params;
-    const assetId = requireInt(req.params.assetId);
-    if (!['bank_account', 'holding'].includes(assetKind)) throw new ApiError(400, 'VALIDATION', 'Unknown asset kind');
-    if (!db.prepare(`SELECT 1 FROM ${assetKind} WHERE id = ?`).get(assetId)) throw new ApiError(404, 'NOT_FOUND', 'Asset not found');
+    const assetId = needAsset(db, assetKind, req.params.assetId);
     const effectiveFrom = requireDate(req.body?.effectiveFrom, 'effectiveFrom');
-    const splits = req.body?.splits;
-    if (!Array.isArray(splits)) throw new ApiError(400, 'VALIDATION', 'splits must be a list');
-    const seen = new Set();
-    for (const s of splits) {
-      if (!(s.pct > 0 && s.pct <= 1)) throw new ApiError(400, 'VALIDATION', 'Each percentage must be above 0% and at most 100%', { pct: 'Out of range' });
-      if (seen.has(s.goalId)) throw new ApiError(400, 'VALIDATION', 'A goal can appear only once');
-      seen.add(s.goalId);
-      if (!db.prepare('SELECT 1 FROM goal WHERE id = ?').get(s.goalId)) throw new ApiError(404, 'NOT_FOUND', 'Goal not found');
-    }
-    const total = splits.reduce((sum, s) => sum + s.pct, 0);
-    if (total > 1 + PCT_EPSILON) throw new ApiError(409, 'OVER_ALLOCATED', `Allocations add up to ${(total * 100).toFixed(1)}%. The maximum is 100%.`);
-
-    db.transaction(() => {
-      replaceSplits(db, assetKind, assetId, effectiveFrom, splits);
-      audit(db, 'allocation', assetId, 'update', { kind: [null, assetKind], effectiveFrom: [null, effectiveFrom], splits: [null, splits] });
-    })();
+    const splits = checkSplits(db, req.body?.splits);
+    db.transaction(() => saveSplits(db, assetKind, assetId, effectiveFrom, splits))();
     const inForce = allocationsInForce(db.prepare('SELECT * FROM allocation WHERE asset_kind = ? AND asset_id = ?').all(assetKind, assetId), effectiveFrom);
     res.json({ splits: inForce });
   });

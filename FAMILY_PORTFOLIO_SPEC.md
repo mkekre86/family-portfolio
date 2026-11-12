@@ -151,6 +151,7 @@ CREATE TABLE bank_account (
   purpose TEXT NOT NULL,                           -- lookup bank_purpose
   nominee_registered INTEGER,                      -- 1 / 0 / NULL = unknown
   nominee_name TEXT,
+  maturity_date TEXT,                              -- FDs and RDs (migration 007)
   notes TEXT,
   is_active INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL, updated_at TEXT NOT NULL
@@ -502,6 +503,7 @@ Bank total · Investments total · Liabilities total · Gross assets · **Net wo
 - No values saved in the last 31 days (this month's Journey may be out of date)
 - Stale values present
 - Nominee missing on any bank or investment account
+- A bank account or active holding matures within `due_soon_days` ("Maturing soon"), or has matured and still holds a value ("Matured: renew it or close it"). The date never rolls forward by itself
 
 ---
 
@@ -528,6 +530,7 @@ Priority: **P1** = MVP, must ship · **P2** = next · **P3** = later
 ### 7.4 Goal allocation (P1)
 - **FR-11** An **Allocations** screen lists every active asset with its current value and its allocation chips (e.g. "Retirement 60% · Child 1 Edu 40%"), plus the unallocated %.
 - **FR-12** Editing an allocation asks for an effective-from date (default today) and enforces the ≤100% rule.
+- **FR-12a** Several assets can be selected (row checkboxes, "select all shown") and given one split together. Each asset gets the same percentages of its own value, the split replaces each one's split from the effective date, and the change is all or nothing.
 - **FR-13** Filters: owner, goal, "unallocated only".
 
 ### 7.5 Snapshots and journey (P1)
@@ -642,6 +645,7 @@ All money in requests and responses is in **paise (integers)**. The UI converts.
 | `POST /observations/bulk` | FR-8: `{asOfDate, bank:[{id,balance}], holdings:[{id,units,price,value}], liabilities:[{id,outstanding}]}`, in one transaction |
 | `GET/POST/PUT/DELETE /goals[/:id]` | Goals |
 | `GET /allocations?asOf=` · `PUT /allocations/:assetKind/:assetId` | Body `{effectiveFrom, splits:[{goalId,pct}]}`; replaces the splits in force |
+| `PUT /allocations/bulk` | Body `{effectiveFrom, assets:[{kind,id}], splits:[{goalId,pct}]}`; same split on every asset, in one transaction |
 | `.../sips`, `.../insurance`, `.../commitments` | Create, read, update, delete |
 | `GET /dashboard?asOf=YYYY-MM-DD` | All §6.4 metrics, goal metrics and alerts (live) |
 | `GET /snapshots` · `GET /snapshots/months` · `GET /snapshots/:id` · `POST /snapshots/:id/refresh?confirm=1` · `POST /snapshots/fill-missing` · `DELETE /snapshots/:id?confirm=1` | Monthly snapshots. Delete refuses the open month |

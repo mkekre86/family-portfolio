@@ -1,0 +1,78 @@
+---
+title: "4. Add your accounts"
+nav_order: 5
+---
+
+# 4. Add your accounts
+
+[← First-time setup](03-first-time-setup.md) · Next: [Set your goals →](05-set-goals.md)
+
+Open **Accounts** in the left menu. It has four tabs:
+
+| Tab | What goes here |
+|---|---|
+| **Bank** | Savings, salary and current accounts, FDs and RDs |
+| **Investment** | Where investments are held: a demat account, an AMC folio, a broker, EPF, PPF or NPS |
+| **Holdings** | What's inside those accounts: each fund, share, bond or EPF balance |
+| **Liabilities** | Loans: home, car, personal and credit card |
+
+> **Short on time?** If you have a CAS statement, add your **investment accounts** here, then go to [Import statements](09-import-statements.md). The import creates the holdings for you.
+
+## Bank accounts
+
+Click **Add Bank Account** and fill in:
+
+- **Owner:** whose account it is.
+- **Bank** and **Type:** for example Savings, Salary or Fixed Deposit.
+- **Purpose:** what the account is used for, such as Salary, Emergency or **Sinking Fund** (money put aside for yearly bills).
+- **Last 4 characters:** only the last 4 digits, never the full number.
+- **Maturity date:** for FDs and RDs only. The app reminds you before the deposit matures.
+- **Nominee:** whether a nominee is registered. The app warns you about accounts without one.
+
+![Adding a bank account](images/accounts-bank-add.png)
+
+Your accounts then appear in a list. Elsewhere in the app, each account appears as **Owner - Bank - Type - Purpose - ••last 4**, so similar accounts are easy to tell apart.
+
+![The list of bank accounts](images/accounts-bank.png)
+
+## Investment accounts
+
+An investment account is the **container**: a demat account, a mutual fund folio at an AMC, or your EPF account. Click **Add Investment Account**, then choose the owner, the type and the provider (broker, AMC or bank).
+
+![The list of investment accounts](images/accounts-investment.png)
+
+> If the account belongs to a child, tick **Minor account** and choose the guardian.
+
+## Holdings
+
+A holding is **one investment inside an account**, such as one mutual fund scheme, one share or your EPF balance. Click **Add Holding**:
+
+- **Investment account:** the container it sits in.
+- **Name:** the scheme or company name.
+- **Instrument** and **Asset class:** for example Equity MF and Equity, or EPF and Debt.
+- **Valued by:**
+  - **Units × price:** for funds and shares. Each time, you enter units and NAV or price.
+  - **Enter a value:** for EPF, PPF, NPS, gold and anything else with a single balance.
+- **Owner:** leave it empty to use the account's owner. Change it only when the money really belongs to someone else, for example a child's fund held in a parent's account.
+- **Maturity date:** for bonds and company FDs, so you get a reminder.
+
+![Adding a holding](images/accounts-holding-add.png)
+
+![The list of holdings](images/accounts-holdings.png)
+
+**Example: EPF**
+1. Add an investment account: Type EPF, Provider EPFO.
+2. Add a holding inside it named "EPF balance", with Valued by set to **Enter a value**.
+3. Enter its balance on the [Update Values](08-enter-values.md) page.
+
+## Liabilities (loans)
+
+Click **Add Liability** and enter the type, lender, rate, EMI and dates. You'll enter the **outstanding amount** on the Update Values page, so the app can show your net worth (what you own minus what you owe).
+
+![The list of loans](images/accounts-liabilities.png)
+
+## Closing or removing things
+
+- **A fund you sold or redeemed:** use **Close** on the holding. Its history is kept, so past months stay correct.
+- **A bank account you closed:** edit it and untick **Active**.
+- **Delete** is only for mistakes. The app won't delete something that has history, and offers to deactivate it instead.

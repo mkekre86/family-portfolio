@@ -10,6 +10,8 @@ A small, private app for tracking your family's money and goals over time. It ru
 
 The app computes and displays. It does not give investment advice.
 
+**New here?** The step-by-step [user guide](https://mkekre86.github.io/dashboard/) walks you through installing, setting up your household and the monthly routine, with screenshots. Its source is in [`site/`](site/index.md).
+
 ## Install (Mac)
 
 1. Install **Node.js**, version 20 or later. Download the LTS version from [nodejs.org](https://nodejs.org), or run `brew install node@24`.
@@ -79,6 +81,8 @@ npm test
 ```bash
 npm run dev
 ```
+
+The user guide lives in `site/` as Markdown. After a screen changes, refresh its screenshots from the demo app with `npm run docs:screenshots` (needs Google Chrome). To retake only some, name them: `npm run docs:screenshots -- dashboard goals`. Pushing changes under `site/` to `main` republishes the guide through `.github/workflows/pages.yml`.
 
 See `FAMILY_PORTFOLIO_SPEC.md` for requirements and `CLAUDE.md` for how the code is organised.
 

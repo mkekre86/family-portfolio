@@ -1,0 +1,61 @@
+---
+title: "10. Read your Dashboard"
+nav_order: 11
+---
+
+# 10. Read your Dashboard
+
+[← Import statements](09-import-statements.md) · Next: [Your Journey →](11-journey.md)
+
+The Dashboard is your one-screen summary. Use the **Month** box at the top right to see any earlier month.
+
+![The Dashboard](images/dashboard.png)
+
+## The tiles
+
+| Tile | What it shows |
+|---|---|
+| **Net worth** | Everything owned minus everything owed |
+| **Gross assets** | Bank balances plus investments |
+| **Liabilities** | Total outstanding on loans |
+| **Bank total** and **Investments** | The two parts of gross assets |
+| **Earmarked** | Money allocated to a goal |
+| **Unallocated** | Money without a goal yet. Aim for zero |
+| **Monthly SIPs** | All active SIPs as a monthly amount. Weekly SIPs are converted |
+| **Annual commitments** | Yearly bills and premiums, plus the monthly amount to set aside |
+| **Sinking-fund balance** | Money in bank accounts whose purpose is Sinking Fund |
+| **Emergency fund** | How much is set aside compared with the target |
+| **Term cover** and **Health cover** | Total sum insured, plus the next premium date |
+| **Equity share** | How much of your money is in equity |
+| **Stale values** | Money whose value is over 90 days old. Update it |
+
+## Alerts
+
+The app tells you what needs attention, so you don't have to go looking:
+- premiums, fees and FDs coming up within your due-soon window, or overdue
+- goals that have drifted from their equity target, or are close to their target year
+- values not updated for over a month
+- accounts with no nominee, or new holdings with no goal
+
+## The goals table
+
+![The goals table on the Dashboard](images/dashboard-goals.png)
+
+**Example used below:** a goal costing **₹20 lakh today**, needed in **10 years**. Inflation is 10% a year, expected return 12% a year, and **₹5 lakh** is set aside.
+
+| Column | What it means | Example |
+|---|---|---|
+| **Years left** | Target year minus this year | 10 |
+| **Cost today** | What it would cost if paid today | ₹20,00,000 |
+| **Target** | The cost in the target year, after inflation: cost today × (1 + inflation)^years | ₹51,87,485 |
+| **Earmarked** | Money allocated to this goal | ₹5,00,000 |
+| **Funded** | Earmarked ÷ Target, at today's value | 9.6% |
+| **Projected** | What the earmarked money grows to by the target year, with nothing added | ₹15,52,924 |
+| **Gap** | Target minus Projected | ₹36,34,561 |
+| **SIP needed** | The monthly investment that closes the gap by the target year | ₹15,800 a month |
+| **Current SIP** | Your active SIPs linked to this goal | e.g. ₹10,000 |
+| **Equity** | Share of this goal's money in equity, with hybrid funds counted at half | e.g. 70% |
+
+In this example, ₹10,000 is less than the ₹15,800 needed, so the status is **SIP shortfall**. The statuses are explained in [Set your goals](05-set-goals.md#what-the-status-means).
+
+**Further down** the Dashboard, two breakdowns show your money **by owner** and **by asset class**.

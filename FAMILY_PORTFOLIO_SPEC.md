@@ -156,6 +156,8 @@ CREATE TABLE bank_account (
   is_active INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL, updated_at TEXT NOT NULL
 );
+-- Display label (computed, not stored, server/labels.js): "<owner> - <bank> - <type> - <purpose> - ••<last4>".
+-- Screens with their own Owner column leave the owner out.
 
 CREATE TABLE bank_balance (
   id INTEGER PRIMARY KEY,
@@ -267,8 +269,12 @@ CREATE TABLE sip (
   scheme_name TEXT NOT NULL,
   holding_id INTEGER REFERENCES holding(id),
   investment_account_id INTEGER REFERENCES investment_account(id),
-  monthly_amount_paise INTEGER NOT NULL,           -- quarterly or annual contributions entered as monthly equivalent
-  debit_day INTEGER CHECK (debit_day BETWEEN 1 AND 31),
+  sip_type TEXT NOT NULL DEFAULT 'Mutual Fund',    -- 'Mutual Fund' | 'Stock' (migration 008)
+  frequency TEXT NOT NULL DEFAULT 'Monthly',       -- 'Weekly' | 'Monthly'
+  instalment_amount_paise INTEGER,                 -- amount per debit, as entered
+  monthly_amount_paise INTEGER NOT NULL,           -- derived on save: instalment × (52 or 12) ÷ 12; every formula uses this
+  debit_day INTEGER CHECK (debit_day BETWEEN 1 AND 31),          -- monthly SIPs
+  debit_weekday INTEGER CHECK (debit_weekday BETWEEN 1 AND 7),   -- weekly SIPs, 1 = Monday
   debit_bank_account_id INTEGER REFERENCES bank_account(id),
   goal_id INTEGER REFERENCES goal(id),
   annual_stepup_pct REAL DEFAULT 0,

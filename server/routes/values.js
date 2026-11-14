@@ -2,6 +2,7 @@
 import express from 'express';
 import { addDays, allocationsInForce } from '../calc.js';
 import { ApiError, asOfParam, audit, nowIso, requireDate, requireInt } from '../http.js';
+import { bankLabel } from '../labels.js';
 import { dashboardFor } from '../services/dataset.js';
 import { saveBankBalance, saveLiabilityBalance, saveValuation } from '../services/observations.js';
 
@@ -13,11 +14,12 @@ export function observationsRouter(ctx) {
   router.get('/grid', (req, res) => {
     const D = asOfParam(req);
     const { db } = ctx;
-    const bank = db.prepare(`SELECT b.id, m.name AS owner, b.bank_name || ' ' || b.account_type || COALESCE(' ••' || b.account_last4, '') AS name,
+    const bank = db.prepare(`SELECT b.id, m.name AS owner, b.bank_name, b.account_type, b.purpose, b.account_last4,
         o.balance_paise AS last_paise, o.as_of_date AS last_date
       FROM bank_account b JOIN member m ON m.id = b.owner_member_id
       LEFT JOIN bank_balance o ON o.id = (SELECT id FROM bank_balance WHERE bank_account_id = b.id AND as_of_date <= ? ORDER BY as_of_date DESC LIMIT 1)
-      WHERE b.is_active = 1 ORDER BY m.id, b.id`).all(D);
+      WHERE b.is_active = 1 ORDER BY m.id, b.bank_name COLLATE NOCASE, b.id`).all(D)
+      .map(({ bank_name, account_type, purpose, account_last4, ...b }) => ({ ...b, name: bankLabel({ bank_name, account_type, purpose, account_last4 }, { withOwner: false }) }));
     const holdings = db.prepare(`SELECT h.id, m.name AS owner, h.name, h.valuation_mode, o.units AS last_units, o.price AS last_price,
         o.value_paise AS last_paise, o.as_of_date AS last_date
       FROM holding h JOIN member m ON m.id = h.owner_member_id
@@ -60,8 +62,9 @@ export function observationsRouter(ctx) {
 function allocationList(db, D) {
   const dash = dashboardFor(db, D);
   const goals = new Map(db.prepare('SELECT id, name FROM goal').all().map((g) => [g.id, g.name]));
-  const banks = db.prepare(`SELECT b.id, m.name AS owner, b.bank_name || ' ' || b.account_type || COALESCE(' ••' || b.account_last4, '') AS name
-    FROM bank_account b JOIN member m ON m.id = b.owner_member_id WHERE b.is_active = 1`).all();
+  const banks = db.prepare(`SELECT b.*, m.name AS owner FROM bank_account b JOIN member m ON m.id = b.owner_member_id
+    WHERE b.is_active = 1 ORDER BY m.id, b.bank_name COLLATE NOCASE, b.id`).all()
+    .map((b) => ({ id: b.id, owner: b.owner, name: bankLabel(b, { withOwner: false }) }));
   const holdings = db.prepare(`SELECT h.id, m.name AS owner, h.name FROM holding h JOIN member m ON m.id = h.owner_member_id WHERE h.status = 'active'`).all();
   const byKey = new Map(dash.assets.map((a) => [`${a.kind}:${a.id}`, a]));
   const build = (kind, row) => {

@@ -1,6 +1,8 @@
 // Field definitions and CRUD routers for the record-keeping tables (FR-3 to FR-6).
 import { ApiError, crudRouter, latestFirst, requireDate, requireInt } from '../http.js';
 import { closeHolding, saveBankBalance, saveLiabilityBalance, saveValuation } from '../services/observations.js';
+import { bankLabel } from '../labels.js';
+import { SIP_PER_YEAR, SIP_TYPES, sipMonthlyEquivalent } from '../calc.js';
 
 const member = (extra = {}) => ({ type: 'fk', table: 'member', ...extra });
 const notes = { type: 'text' };
@@ -53,7 +55,8 @@ export function bankAccountsRouter(ctx) {
     list: (db) => db.prepare(`SELECT b.*, m.name AS owner_name,
         (SELECT balance_paise FROM bank_balance x WHERE x.bank_account_id = b.id ORDER BY as_of_date DESC LIMIT 1) AS latest_paise,
         (SELECT MAX(as_of_date) FROM bank_balance x WHERE x.bank_account_id = b.id) AS latest_date
-      FROM bank_account b JOIN member m ON m.id = b.owner_member_id ORDER BY m.id, b.id`).all(),
+      FROM bank_account b JOIN member m ON m.id = b.owner_member_id ORDER BY m.id, b.bank_name COLLATE NOCASE, b.id`).all()
+      .map((b) => ({ ...b, label: bankLabel(b) })),
     fields: {
       owner_member_id: member({ required: true }),
       bank_name: { type: 'text', required: true, max: 80 },
@@ -235,8 +238,11 @@ export function sipsRouter(ctx) {
       scheme_name: { type: 'text', required: true, max: 160 },
       holding_id: { type: 'fk', table: 'holding' },
       investment_account_id: { type: 'fk', table: 'investment_account' },
-      monthly_amount_paise: { type: 'money', required: true },
+      sip_type: { type: 'enum', values: SIP_TYPES, default: 'Mutual Fund' },
+      frequency: { type: 'enum', values: Object.keys(SIP_PER_YEAR), default: 'Monthly' },
+      instalment_amount_paise: { type: 'money', required: true },
       debit_day: { type: 'int', min: 1, max: 31 },
+      debit_weekday: { type: 'int', min: 1, max: 7 },
       debit_bank_account_id: { type: 'fk', table: 'bank_account' },
       goal_id: { type: 'fk', table: 'goal' },
       annual_stepup_pct: { type: 'rate', default: 0 },
@@ -244,6 +250,13 @@ export function sipsRouter(ctx) {
       end_date: { type: 'date' },
       is_active: { ...active, default: 1 },
       notes,
+    },
+    // The monthly equivalent is derived, never typed, so dashboards and goals keep one formula.
+    validate: (values, existing) => {
+      const merged = { ...existing, ...values };
+      values.monthly_amount_paise = sipMonthlyEquivalent(merged.instalment_amount_paise, merged.frequency);
+      if (merged.frequency === 'Weekly') values.debit_day = null;
+      else values.debit_weekday = null;
     },
   });
 }

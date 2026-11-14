@@ -93,7 +93,7 @@ test('FD maturity alerts for bank accounts and holdings', () => {
   const soon = types({ banks: [bank({ maturity_date: '2027-03-01' })] });
   assert.equal(soon.length, 1);
   assert.equal(soon[0].type, 'maturity_due');
-  assert.match(soon[0].message, /SBI Fixed Deposit ••2222 matures on .* \(19 days\)/);
+  assert.match(soon[0].message, /Self - SBI - Fixed Deposit - Other - ••2222 matures on .* \(19 days\)/);
   assert.equal(types({ banks: [bank({ maturity_date: '2027-12-01' })] }).length, 0, 'beyond the due-soon window');
   assert.equal(types({ holdings: [holding({ maturity_date: '2027-02-01' })] })[0].type, 'matured');
   assert.equal(types({ holdings: [holding({ maturity_date: '2027-02-01', status: 'closed' })] }).length, 0, 'closed holdings stay quiet');
@@ -122,4 +122,13 @@ test('merge weights goal splits by last value', () => {
 test('retirement corpus with zero real return is expense × years', () => {
   const r = calc.retirementCorpus({ monthlyExpensePaise: 100, yearsToRetirement: 0, yearsInRetirement: 25, inflation: 0.06, postReturn: 0.06 });
   assert.equal(r.corpus_today_paise, 100 * 12 * 25);
+});
+
+test('bank label: owner - bank - type - purpose - last 4, empty parts left out', async () => {
+  const { bankLabel } = await import('../server/labels.js');
+  const b = { owner_name: 'Self', bank_name: 'HDFC Bank', account_type: 'Savings', purpose: 'Salary', account_last4: '1234' };
+  assert.equal(bankLabel(b), 'Self - HDFC Bank - Savings - Salary - ••1234');
+  assert.equal(bankLabel(b, { withOwner: false }), 'HDFC Bank - Savings - Salary - ••1234');
+  assert.equal(bankLabel({ ...b, account_last4: null }), 'Self - HDFC Bank - Savings - Salary');
+  assert.equal(bankLabel({ ...b, account_last4: '' }), 'Self - HDFC Bank - Savings - Salary');
 });

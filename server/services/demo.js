@@ -63,8 +63,8 @@ export async function seedDemo(db) {
     allocate('holding', hybrid, 'Retirement', 1);
     allocate('holding', epfH, 'Retirement', 1);
 
-    insert('sip', { owner_member_id: self, scheme_name: 'Demo Flexi Cap Fund', holding_id: flexi, monthly_amount_paise: 25000 * RUPEE, debit_day: 5, goal_id: goals.Retirement, ...ts });
-    insert('sip', { owner_member_id: spouse, scheme_name: 'Sample Nifty 50 Index Fund', holding_id: index, monthly_amount_paise: 15000 * RUPEE, debit_day: 10, goal_id: goals['Child 1 Higher Education'], ...ts });
+    insert('sip', { owner_member_id: self, scheme_name: 'Demo Flexi Cap Fund', holding_id: flexi, monthly_amount_paise: 25000 * RUPEE, instalment_amount_paise: 25000 * RUPEE, debit_day: 5, goal_id: goals.Retirement, ...ts });
+    insert('sip', { owner_member_id: spouse, scheme_name: 'Sample Nifty 50 Index Fund', holding_id: index, monthly_amount_paise: 15000 * RUPEE, instalment_amount_paise: 15000 * RUPEE, debit_day: 10, goal_id: goals['Child 1 Higher Education'], ...ts });
     insert('insurance_policy', { policy_type: 'Term Life', insurer: 'Sample Life', policyholder_member_id: self, sum_insured_paise: 20000000 * RUPEE, annual_premium_paise: 22000 * RUPEE, next_due_date: addDays(today, 30), ...ts });
     insert('insurance_policy', { policy_type: 'Health - Family Floater', insurer: 'Example Health', members_covered: 'Self, Spouse, Child 1', sum_insured_paise: 1500000 * RUPEE, annual_premium_paise: 28000 * RUPEE, next_due_date: addDays(today, 150), ...ts });
     insert('commitment', { item: 'School fees', category: 'School Fees', amount_per_payment_paise: 60000 * RUPEE, frequency: 'Quarterly', next_due_date: addDays(today, 20), ...ts });

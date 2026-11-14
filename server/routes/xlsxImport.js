@@ -172,7 +172,8 @@ function commitPreview(db, preview) {
   }
   for (const s of preview.sips) {
     const { goal, ...fields } = s;
-    insertRow('sip', { ...fields, goal_id: goal ? goalIds.get(goal.toLowerCase()) : null, ...stamp });
+    // The workbook only has a monthly amount, so these become monthly mutual-fund SIPs.
+    insertRow('sip', { ...fields, instalment_amount_paise: fields.monthly_amount_paise, goal_id: goal ? goalIds.get(goal.toLowerCase()) : null, ...stamp });
   }
   for (const p of preview.insurance) insertRow('insurance_policy', { ...p, ...stamp });
   for (const c of preview.commitments) insertRow('commitment', { ...c, ...stamp });

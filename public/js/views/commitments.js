@@ -2,24 +2,35 @@
 import { activeBadge, api, crudSection, fmt, formDialog, guard, h, loadChoices, table, tabs, toast, todayIso } from '../lib.js';
 
 const noteField = { name: 'notes', label: 'Notes', type: 'textarea' };
+const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const activeField = { name: 'is_active', label: 'Active', type: 'checkbox' };
+
+// Active accounts, plus the SIP's current one if it has since been deactivated, so editing never silently switches it.
+const debitAccounts = (banks, currentId) => banks.filter((b) => b.is_active || b.id === currentId)
+  .map((b) => ({ value: b.id, label: b.is_active ? b.label : `${b.label} (inactive)` }));
 
 async function sips(el, c) {
   const [holdings, banks] = await Promise.all([api('/holdings'), api('/bank-accounts')]);
   return crudSection(el, {
     title: 'SIP', endpoint: '/sips', deactivate: { is_active: 0 }, defaults: { is_active: 1 },
     columns: [
-      { label: 'Scheme', value: (r) => [r.scheme_name, ' ', activeBadge(r.is_active)] }, { label: 'Owner', value: (r) => r.owner_name }, { label: 'Goal', value: (r) => r.goal_name ?? '' },
-      { label: 'Monthly', num: true, value: (r) => fmt.inr(r.monthly_amount_paise) }, { label: 'Debit day', num: true, value: (r) => r.debit_day ?? '' }, { label: 'Step-up', num: true, value: (r) => fmt.pct(r.annual_stepup_pct, 0) },
+      { label: 'Fund or stock', value: (r) => [r.scheme_name, ' ', h('span', { class: 'badge' }, r.sip_type), activeBadge(r.is_active)] }, { label: 'Owner', value: (r) => r.owner_name }, { label: 'Goal', value: (r) => r.goal_name ?? '' },
+      { label: 'Instalment', num: true, value: (r) => [fmt.inr(r.instalment_amount_paise ?? r.monthly_amount_paise), h('div', { class: 'muted' }, r.frequency)] },
+      { label: 'Monthly equivalent', num: true, value: (r) => fmt.inr(r.monthly_amount_paise) },
+      { label: 'Debits on', value: (r) => (r.frequency === 'Weekly' ? (WEEKDAYS[r.debit_weekday - 1] ?? '') : (r.debit_day ? `Day ${r.debit_day}` : '')) },
+      { label: 'Step-up', num: true, value: (r) => fmt.pct(r.annual_stepup_pct, 0) },
     ],
-    fields: () => [
+    fields: (row) => [
       { name: 'owner_member_id', label: 'Owner', type: 'select', numeric: true, required: true, options: c.members },
-      { name: 'scheme_name', label: 'Scheme', required: true },
-      { name: 'monthly_amount_paise', label: 'Monthly amount (₹)', type: 'money', required: true, hint: 'Enter quarterly or annual contributions as a monthly equivalent' },
-      { name: 'debit_day', label: 'Debit day', type: 'number' },
+      { name: 'sip_type', label: 'SIP into', type: 'select', required: true, defaultValue: 'Mutual Fund', options: ['Mutual Fund', 'Stock'].map((v) => ({ value: v, label: v })) },
+      { name: 'scheme_name', label: 'Fund or stock name', required: true },
+      { name: 'frequency', label: 'Frequency', type: 'select', required: true, defaultValue: 'Monthly', options: ['Monthly', 'Weekly'].map((v) => ({ value: v, label: v })) },
+      { name: 'instalment_amount_paise', label: 'Amount per instalment (₹)', type: 'money', required: true, hint: 'Dashboards and goals use the monthly equivalent: weekly × 52 ÷ 12' },
+      { name: 'debit_day', label: 'Debit day of month', type: 'number', showIf: (v) => v.frequency !== 'Weekly' },
+      { name: 'debit_weekday', label: 'Debit day of week', type: 'select', numeric: true, options: WEEKDAYS.map((d, i) => ({ value: i + 1, label: d })), showIf: (v) => v.frequency === 'Weekly' },
       { name: 'goal_id', label: 'Goal', type: 'select', numeric: true, options: c.goals },
-      { name: 'holding_id', label: 'Holding', type: 'select', numeric: true, options: holdings.filter((x) => x.status === 'active').map((x) => ({ value: x.id, label: x.name })) },
-      { name: 'debit_bank_account_id', label: 'Debit bank account', type: 'select', numeric: true, options: banks.filter((b) => b.is_active).map((b) => ({ value: b.id, label: `${b.owner_name} ${b.bank_name}` })) },
+      { name: 'holding_id', label: 'Holding', type: 'select', numeric: true, options: holdings.filter((x) => x.status === 'active').map((x) => ({ value: x.id, label: `${x.name} (${x.instrument})` })) },
+      { name: 'debit_bank_account_id', label: 'Debit bank account', type: 'select', numeric: true, options: debitAccounts(banks, row?.debit_bank_account_id), wide: true },
       { name: 'annual_stepup_pct', label: 'Annual step-up %', type: 'pct' }, { name: 'start_date', label: 'Start date', type: 'date' }, { name: 'end_date', label: 'End date', type: 'date' }, activeField, noteField,
     ],
   });

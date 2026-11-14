@@ -1,6 +1,8 @@
 // PURE calculation module (spec §6, NFR-15). No database access, and the only place the
 // financial formulas exist. Money is integer paise; rates and percentages are fractions.
 
+import { bankLabel } from './labels.js';
+
 const MS_PER_DAY = 86400000;
 const STALE_AFTER_DAYS = 90;
 const DRIFT_LIMIT = 0.05; // Rebalancing rule: a goal more than 5 points off its equity target.
@@ -43,6 +45,12 @@ export function annualCommitmentsTotal(commitments, policies, perYear) {
     .reduce((sum, p) => sum + (p.annual_premium_paise ?? 0), 0);
   return recurring + premiums;
 }
+
+export const SIP_TYPES = ['Mutual Fund', 'Stock'];
+export const SIP_PER_YEAR = { Weekly: 52, Monthly: 12 };
+
+/** A SIP instalment as a monthly amount, in paise: weekly ₹1,000 is ₹4,333 a month. */
+export const sipMonthlyEquivalent = (instalment, frequency) => Math.round((instalment * SIP_PER_YEAR[frequency]) / 12);
 
 /** The monthly saving that grows to `gap` over the goal's remaining years (Excel PMT(r,n,0,-gap)). */
 export function sipNeeded(gap, expectedReturn, yearsLeft) {
@@ -262,9 +270,7 @@ function computeAlerts({ data, D, year, dueSoonDays, assets, activeGoals, staleV
   for (const a of assets) {
     const date = a.row.maturity_date;
     if (!date || (a.kind === 'holding' && a.row.status !== 'active')) continue;
-    const name = a.kind === 'bank_account'
-      ? `${a.row.bank_name} ${a.row.account_type}${a.row.account_last4 ? ` ••${a.row.account_last4}` : ''}`
-      : a.row.name;
+    const name = a.kind === 'bank_account' ? bankLabel(a.row) : a.row.name;
     const days = daysBetween(D, date);
     if (days < 0 && a.value > 0) add('matured', `Matured: ${name} matured on ${displayDate(date)}. Renew it (update the maturity date) or close it`);
     else if (days >= 0 && days <= dueSoonDays) add('maturity_due', `Maturing soon: ${name} matures on ${displayDate(date)} (${days} days)`);

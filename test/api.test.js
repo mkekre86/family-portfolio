@@ -27,7 +27,7 @@ test('AT-11 setup wizard runs once', () => withApp(async (app) => {
 test('health reports version and schema', () => withApp(async (app) => {
   const h = await must(app.get('/health'));
   assert.equal(h.status, 'ok');
-  assert.equal(h.schemaVersion, 7);
+  assert.equal(h.schemaVersion, 8);
 }));
 
 test('AT-2 units × NAV through the API, 100% earmarked', () => withApp(async (app) => {
@@ -93,6 +93,49 @@ test('FR-11 bulk allocation changes nothing when any part is invalid', () => wit
   assert.equal((await app.put('/allocations/bulk', { effectiveFrom: D, assets: [{ kind: 'holding', id: h.id }, { kind: 'holding', id: h.id }], splits: split })).status, 400);
   assert.equal((await app.put('/allocations/bulk', { effectiveFrom: D, assets: [{ kind: 'liability', id: 1 }], splits: split })).status, 400);
   assert.equal(count(), 0);
+}));
+
+test('bank accounts carry one label everywhere they are listed', () => withApp(async (app) => {
+  const self = memberId(app, 'Self');
+  const bank = await must(app.post('/bank-accounts', { owner_member_id: self, bank_name: 'HDFC Bank', account_type: 'Savings', purpose: 'Salary', account_last4: '1234' }));
+  await must(app.post('/bank-accounts', { owner_member_id: self, bank_name: 'Axis', account_type: 'Current', purpose: 'Other' }));
+  const list = await must(app.get('/bank-accounts'));
+  assert.deepEqual(list.map((b) => b.label), ['Self - Axis - Current - Other', 'Self - HDFC Bank - Savings - Salary - ••1234']);
+  // Owner has its own column on these screens, so the name leaves it out.
+  const grid = await must(app.get(`/observations/grid?asOf=${D}`));
+  assert.equal(grid.bank.find((b) => b.id === bank.id).name, 'HDFC Bank - Savings - Salary - ••1234');
+  const alloc = await must(app.get(`/allocations?asOf=${D}`));
+  assert.equal(alloc.assets.find((a) => a.asset_kind === 'bank_account' && a.asset_id === bank.id).name, 'HDFC Bank - Savings - Salary - ••1234');
+}));
+
+test('weekly and stock SIPs count at their monthly equivalent', () => withApp(async (app) => {
+  const goal = await addGoal(app, 'Retirement');
+  const self = memberId(app, 'Self');
+  const weekly = await must(app.post('/sips', { owner_member_id: self, scheme_name: 'Sample Bank Ltd', sip_type: 'Stock', frequency: 'Weekly', instalment_amount_paise: 100000, debit_weekday: 1, debit_day: 5, goal_id: goal.id }));
+  assert.equal(weekly.monthly_amount_paise, 433333, '₹1,000 a week = ₹4,333.33 a month');
+  assert.equal(weekly.debit_day, null, 'a weekly SIP has no day of month');
+  assert.equal(weekly.sip_type, 'Stock');
+  const monthly = await must(app.post('/sips', { owner_member_id: self, scheme_name: 'Fund', instalment_amount_paise: 500000, debit_day: 5, goal_id: goal.id }));
+  assert.equal(monthly.frequency, 'Monthly');
+  assert.equal(monthly.sip_type, 'Mutual Fund');
+  assert.equal(monthly.monthly_amount_paise, 500000);
+
+  let d = await dashboard(app, D);
+  assert.equal(d.summary.monthly_sip_paise, 933333);
+  assert.equal(d.goals[0].current_sip_paise, 933333);
+
+  // Changing only the frequency or only the amount re-derives the monthly figure.
+  const toMonthly = await must(app.put(`/sips/${weekly.id}`, { frequency: 'Monthly', debit_day: 7 }));
+  assert.equal(toMonthly.monthly_amount_paise, 100000);
+  assert.equal(toMonthly.debit_weekday, null);
+  const bigger = await must(app.put(`/sips/${monthly.id}`, { instalment_amount_paise: 600000 }));
+  assert.equal(bigger.monthly_amount_paise, 600000);
+  d = await dashboard(app, D);
+  assert.equal(d.summary.monthly_sip_paise, 700000);
+
+  assert.equal((await app.post('/sips', { owner_member_id: self, scheme_name: 'X', frequency: 'Daily', instalment_amount_paise: 100 })).status, 400);
+  assert.equal((await app.post('/sips', { owner_member_id: self, scheme_name: 'X', sip_type: 'Bond', instalment_amount_paise: 100 })).status, 400);
+  assert.equal((await app.post('/sips', { owner_member_id: self, scheme_name: 'X' })).status, 400, 'amount is required');
 }));
 
 test('AT-5 changing an allocation keeps history', () => withApp(async (app) => {

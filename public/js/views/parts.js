@@ -82,3 +82,29 @@ export function breakdown(title, rows) {
     return h('div', { class: 'meter-row' }, h('span', {}, r.key), h('span', {}, `${fmt.compact(r.value_paise)} · ${fmt.pct(total ? r.value_paise / total : 0, 0)}`), h('div', { class: 'meter' }, fill));
   }) : h('p', { class: 'muted' }, 'No values yet.'));
 }
+
+export const ANNUAL_COLUMN_TIPS = {
+  Item: 'A bill that comes once or a few times a year. Insurance premiums come from the Insurance tab.',
+  'How often': 'How many times a year it is paid.',
+  'Each payment': 'The amount paid each time.',
+  'A year': 'Each payment multiplied by the number of payments in a year.',
+  'Set aside a month': 'A year\'s amount divided by 12: what to save each month so the money is there when the bill comes.',
+  'Next due': 'When the next payment is due. After paying, move this date on in Cash Commitments.',
+};
+
+/** The Dashboard's Annual commitments table: one row per yearly bill and premium, with totals. */
+export function annualCommitmentsTable(rows, asOf) {
+  const headers = ['Item', 'How often', 'Each payment', 'A year', 'Set aside a month', 'Next due']
+    .map((label, i) => ({ label, num: i >= 2 && i <= 4, tip: ANNUAL_COLUMN_TIPS[label] }));
+  const num = (v) => h('td', { class: 'num' }, v);
+  const sum = (k) => rows.reduce((s, r) => s + r[k], 0);
+  return table(headers, [
+    ...rows.map((r) => h('tr', {},
+      h('td', {}, r.item, h('div', { class: 'muted small' }, r.category)), h('td', {}, r.frequency),
+      num(fmt.inr(r.per_payment_paise)), num(fmt.inr(r.yearly_paise)), num(fmt.inr(r.monthly_paise)),
+      h('td', { style: 'white-space:nowrap' }, r.next_due_date ? fmt.date(r.next_due_date) : '—',
+        r.next_due_date && r.next_due_date < asOf ? h('div', { class: 'muted small' }, 'Overdue') : null))),
+    h('tr', { class: 'total' }, h('td', {}, h('strong', {}, 'Total')), h('td', {}), h('td', {}),
+      h('td', { class: 'num' }, h('strong', {}, fmt.inr(sum('yearly_paise')))), h('td', { class: 'num' }, h('strong', {}, fmt.inr(sum('monthly_paise')))), h('td', {})),
+  ]);
+}

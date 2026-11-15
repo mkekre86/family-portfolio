@@ -1,11 +1,15 @@
 // Live dashboard (FR-18 to FR-20).
 import { api, fmt, h, state } from '../lib.js';
-import { breakdown, goalsTable, summaryTiles } from './parts.js';
+import { annualCommitmentsTable, breakdown, goalsTable, summaryTiles } from './parts.js';
 
 export async function renderDashboard(el) {
   const d = await api(`/dashboard?asOf=${state.asOf}`);
-  const active = d.goals.filter((g) => g.lifecycle === 'active');
-  const counts = Object.entries(d.status_counts).map(([k, v]) => `${v} ${k}`).join(' · ');
+  // Yearly bills have their own table below, so the goal that tracks them is left out of Goals.
+  const active = d.goals.filter((g) => g.lifecycle === 'active' && g.cost_mode !== 'annual_commitments');
+  const statusCounts = {};
+  for (const g of active) statusCounts[g.status] = (statusCounts[g.status] ?? 0) + 1;
+  const counts = Object.entries(statusCounts).map(([k, v]) => `${v} ${k}`).join(' · ');
+  const s = d.summary;
   const valuesText = d.last_value_date ? `Values last updated ${fmt.date(d.last_value_date)} (${d.days_since_values} days ago)` : 'No values yet';
 
   el.append(
@@ -19,5 +23,10 @@ export async function renderDashboard(el) {
     h('h2', {}, 'Goals'),
     counts ? h('p', { class: 'muted' }, counts) : null,
     active.length ? goalsTable(active) : h('p', { class: 'muted' }, 'No active goals yet.'),
+    h('h2', {}, 'Annual commitments'),
+    d.annual_commitments.length ? h('div', {},
+      h('p', { class: 'muted' }, `${fmt.inr(s.annual_commitments_paise)} a year · set aside ${fmt.inr(s.monthly_sinking_fund_paise)} a month · ${fmt.inr(s.sinking_fund_balance_paise)} saved in Annual Commitments accounts`),
+      annualCommitmentsTable(d.annual_commitments, d.asOf))
+      : h('p', { class: 'muted' }, 'No yearly bills yet. Add them on Cash Commitments, Annual commitments tab.'),
     h('div', { class: 'two-col', style: 'margin-top:1rem' }, breakdown('By owner', d.breakdowns.owner), breakdown('By asset class', d.breakdowns.asset_class)));
 }

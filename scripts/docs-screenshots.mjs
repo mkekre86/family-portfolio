@@ -155,6 +155,8 @@ async function main() {
   await sleep(300);
   await js(`window.scrollTo(0, [...document.querySelectorAll('h2')].find((x) => x.textContent === 'Goals').offsetTop - 80);`);
   await shot('dashboard-goals');
+  await js(`window.scrollTo(0, [...document.querySelectorAll('h2')].find((x) => x.textContent === 'Annual commitments').offsetTop - 80);`);
+  await shot('dashboard-annual');
   await js(`document.getElementById('wide').remove();`);
   await size(DESKTOP);
   await js('window.scrollTo(0, 0);');

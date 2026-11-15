@@ -219,3 +219,4 @@ tr.group td { background: var(--surface-2); font-weight: 600; }
 @media print { .tip-box { display: none !important; } [data-tip] .k, th[data-tip] { text-decoration: none; } }
 
 .small { font-size: .8rem; }
+tr.total td { border-top: 2px solid var(--border, #ccc); }

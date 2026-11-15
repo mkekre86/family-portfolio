@@ -77,6 +77,26 @@ export function annualCommitmentsBreakdown(commitments, policies, perYear) {
   };
 }
 
+/**
+ * One row per yearly bill, for the Dashboard's Annual commitments table: active commitments and the
+ * premiums of active policies the family pays. Soonest due first; rows with no due date last.
+ */
+export function annualCommitmentItems(commitments, policies, perYear) {
+  const rows = [
+    ...commitments.filter((c) => c.is_active).map((c) => ({
+      kind: 'commitment', id: c.id, item: c.item, category: c.category, frequency: c.frequency,
+      per_payment_paise: c.amount_per_payment_paise, yearly_paise: c.amount_per_payment_paise * (perYear[c.frequency] ?? 1),
+      next_due_date: c.next_due_date ?? null,
+    })),
+    ...policies.filter((p) => p.is_active && !p.is_employer_cover && p.annual_premium_paise).map((p) => ({
+      kind: 'premium', id: p.id, item: [p.policy_type, p.insurer].filter(Boolean).join(', '), category: 'Insurance premium', frequency: 'Annual',
+      per_payment_paise: p.annual_premium_paise, yearly_paise: p.annual_premium_paise, next_due_date: p.next_due_date ?? null,
+    })),
+  ];
+  for (const r of rows) r.monthly_paise = Math.round(r.yearly_paise / 12);
+  return rows.sort((a, b) => (a.next_due_date ?? '9999').localeCompare(b.next_due_date ?? '9999') || a.item.localeCompare(b.item));
+}
+
 export const annualCommitmentsTotal = (commitments, policies, perYear) =>
   annualCommitmentsBreakdown(commitments, policies, perYear).total_paise;
 
@@ -131,6 +151,7 @@ export function goalMetrics(goal, { earmarked, equityEarmarked, currentSip, cost
     goal_name: goal.name,
     tier: goalHorizon(goal, year).label, // snapshots keep this in their tier column
     horizon: goalHorizon(goal, year).label,
+    cost_mode: goal.cost_mode,
     priority: goal.priority,
     lifecycle: goal.status,
     cost_today_paise: Math.round(costToday),
@@ -279,6 +300,7 @@ export function computeDashboard(data, D) {
     summary,
     goals: goalRows,
     status_counts: statusCounts,
+    annual_commitments: annualCommitmentItems(commitments, policies, perYear),
     breakdowns: {
       owner: [...byOwner].map(([key, value_paise]) => ({ key, value_paise })).sort((a, b) => b.value_paise - a.value_paise),
       asset_class: [...byClass].map(([key, value_paise]) => ({ key, value_paise })).sort((a, b) => b.value_paise - a.value_paise),

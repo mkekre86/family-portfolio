@@ -61,6 +61,27 @@ test('AT-3 annual commitments breakdown separates premiums, counting each policy
   });
 });
 
+test('FR-19a the Dashboard lists each yearly bill and paid premium, soonest due first', () => {
+  const commitments = [
+    { id: 1, is_active: 1, item: 'Society', category: 'Property Tax / Society', amount_per_payment_paise: 3600000, frequency: 'Annual', next_due_date: '2027-03-01' },
+    { id: 2, is_active: 1, item: 'School fees', category: 'School Fees', amount_per_payment_paise: 6000000, frequency: 'Quarterly', next_due_date: '2026-12-05' },
+    { id: 3, is_active: 0, item: 'Old club', category: 'Other', amount_per_payment_paise: 100, frequency: 'Annual', next_due_date: null },
+    { id: 4, is_active: 1, item: 'Car service', category: 'Other', amount_per_payment_paise: 1200000, frequency: 'Annual', next_due_date: null },
+  ];
+  const policies = [
+    { id: 9, is_active: 1, is_employer_cover: 0, policy_type: 'Term Life', insurer: 'Sample Life', annual_premium_paise: 2200000, next_due_date: '2026-12-15' },
+    { id: 10, is_active: 1, is_employer_cover: 1, policy_type: 'Health - Individual', annual_premium_paise: 900000, next_due_date: '2026-12-01' },
+  ];
+  const rows = calc.annualCommitmentItems(commitments, policies, { Quarterly: 4, Annual: 1 });
+  assert.deepEqual(rows.map((r) => r.item), ['School fees', 'Term Life, Sample Life', 'Society', 'Car service']);
+  assert.deepEqual([rows[0].per_payment_paise, rows[0].yearly_paise, rows[0].monthly_paise], [6000000, 24000000, 2000000]);
+  assert.equal(rows[1].category, 'Insurance premium');
+  const total = rows.reduce((s, r) => s + r.yearly_paise, 0);
+  assert.equal(total, calc.annualCommitmentsTotal(commitments, policies, { Quarterly: 4, Annual: 1 }), 'rows add up to the tile');
+  const d = calc.computeDashboard(emptyData({ commitments, policies, perYear: { Quarterly: 4, Annual: 1 } }), D);
+  assert.equal(d.annual_commitments.length, 4);
+});
+
 test('AT-5 allocation in force follows the effective dates', () => {
   const rows = [
     { goal_id: 1, effective_from: '2026-01-01', effective_to: '2026-11-30' },

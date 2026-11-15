@@ -60,7 +60,7 @@ The app adds these up, together with the premiums from the Insurance tab, into t
 | 4. Keep it in one account with purpose **Annual Commitments** | [Accounts](04-add-accounts.md) | Sample Bank ••3333 |
 | 5. Allocate that account to the **Annual Commitments** goal | [Allocations](06-allocate-money.md) | 100% to Annual Commitments |
 
-The starter goal **Annual Commitments** takes the yearly total as its cost, so after step 5 the goal shows how much of this year's bills you've already saved for. If you skip step 5, the Dashboard reminds you with an alert.
+The starter goal **Annual Commitments** takes the yearly total as its cost, so after step 5 the goal shows how much of this year's bills you've already saved for. You see that goal on the **Goals** page. The Dashboard lists the bills themselves in their own **Annual commitments** table instead. If you skip step 5, the Dashboard reminds you with an alert.
 
 
 ## Insurance

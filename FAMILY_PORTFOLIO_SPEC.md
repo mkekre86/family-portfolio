@@ -570,6 +570,7 @@ Priority: **P1** = MVP, must ship · **P2** = next · **P3** = later
 ### 7.6 Dashboard (P1)
 - **FR-18** Shows the §6.4 metrics and §6.5 alerts as of today, with a date picker for live "as of" views. Each tile has a one-line plain-language explanation shown on hover, keyboard focus or tap (`TILE_TIPS` in `views/parts.js`).
 - **FR-19** A goals table matching the Excel Goals sheet columns, with colour-coded status (and a text label, not colour alone), and the goal's horizon (§6.3b) in small text under its name. Each column header has a one-line explanation shown the same way (`GOAL_COLUMN_TIPS`).
+- **FR-19a** Goals whose `cost_mode = annual_commitments` are left out of the Dashboard goals table, and out of its status counts. They still appear on the Goals page and in snapshots. Instead, an **Annual commitments** table (`annualCommitmentItems` in `calc.js`, returned as `annual_commitments` by `GET /dashboard`) lists one row per active commitment and per active, non-employer policy with a premium. Its columns are item (premiums show policy type and insurer), category, frequency, each payment, a year (`amount × per_year(frequency)`), set aside a month (a year ÷ 12) and next due, with "Overdue" when that date is past. Rows are ordered by next due, and rows with no date come last. A total row matches §6.4's annual commitments. Above the table: the yearly total, the monthly set-aside, and the balance of accounts with purpose Annual Commitments. Each column header has a one-line explanation (`ANNUAL_COLUMN_TIPS`).
 - **FR-20** "Values last updated {date} ({n} days ago)", and an alert when it's more than 31 days.
 
 ### 7.7 Reviews and decisions (P1)
@@ -671,7 +672,7 @@ All money in requests and responses is in **paise (integers)**. The UI converts.
 | `PUT /allocations/bulk` | Body `{effectiveFrom, assets:[{kind,id}], splits:[{goalId,pct}]}`; same split on every asset, in one transaction |
 | `.../sips`, `.../insurance`, `.../commitments` | Create, read, update, delete. The SIP list adds `debit_account_label` (the debit account's full label, owner included, "(inactive)" if closed, null if none); the SIP screen shows it instead of an Owner column |
 | `GET /commitments/summary` | Annual commitments split into recurring commitments and insurance premiums (`commitments_paise`, `premiums_paise`, counts, `total_paise`, `monthly_sinking_fund_paise`), plus what is saved: `saved_paise`, `saved_accounts` (active Annual Commitments accounts with label and balance) and `goal_funded_pct`. Optional `asOf`. Premiums come only from the Insurance tab, so a policy must not also be entered as a commitment |
-| `GET /dashboard?asOf=YYYY-MM-DD` | All §6.4 metrics, goal metrics and alerts (live) |
+| `GET /dashboard?asOf=YYYY-MM-DD` | All §6.4 metrics, goal metrics, annual commitment rows (FR-19a) and alerts (live) |
 | `GET /snapshots` · `GET /snapshots/months` · `GET /snapshots/:id` · `POST /snapshots/:id/refresh?confirm=1` · `POST /snapshots/fill-missing` · `DELETE /snapshots/:id?confirm=1` | Monthly snapshots. Delete refuses the open month |
 | `GET /journey` | Monthly series built from snapshots for the charts, with each month's status and any missing months |
 | `GET /compare?a=:id&b=:id` | Comparison of two months |

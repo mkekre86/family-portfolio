@@ -67,4 +67,23 @@ Under each goal's name, small grey text shows its **horizon**, such as **Long te
 
 In this example, ₹10,000 is less than the ₹15,800 needed, so the status is **SIP shortfall**. The statuses are explained in [Set your goals](05-set-goals.md#what-the-status-means).
 
+The **Annual Commitments** goal isn't in this table, because yearly bills get a table of their own, described next. You can still see that goal on the **Goals** page.
+
+## The annual commitments table
+
+Below the goals, the Dashboard lists every yearly bill: each one from [Cash Commitments](07-cash-commitments.md#annual-commitments), plus each insurance premium you pay. The bill due soonest comes first. The line above the table shows the yearly total, how much to set aside a month, and how much is already saved in accounts whose purpose is **Annual Commitments**.
+
+![The annual commitments table on the Dashboard](images/dashboard-annual.png)
+
+| Column | What it means | Example |
+|---|---|---|
+| **Item** | The bill, with its category underneath. Premiums show the policy type and insurer | School fees |
+| **How often** | How many times a year it's paid | Quarterly |
+| **Each payment** | The amount paid each time | ₹60,000 |
+| **A year** | Each payment × payments a year | ₹2,40,000 |
+| **Set aside a month** | A year ÷ 12 | ₹20,000 |
+| **Next due** | When the next payment is due. **Overdue** means the date has passed. After paying, move the date on in Cash Commitments | 05-Dec-2026 |
+
+The **Total** row adds up the year and the monthly set-aside. It matches the **Annual commitments** tile.
+
 **Further down** the Dashboard, two breakdowns show your money **by owner** and **by asset class**.

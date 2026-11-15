@@ -653,6 +653,7 @@ All money in requests and responses is in **paise (integers)**. The UI converts.
 | `GET /allocations?asOf=` · `PUT /allocations/:assetKind/:assetId` | Body `{effectiveFrom, splits:[{goalId,pct}]}`; replaces the splits in force |
 | `PUT /allocations/bulk` | Body `{effectiveFrom, assets:[{kind,id}], splits:[{goalId,pct}]}`; same split on every asset, in one transaction |
 | `.../sips`, `.../insurance`, `.../commitments` | Create, read, update, delete |
+| `GET /commitments/summary` | Annual commitments split into recurring commitments and insurance premiums (`commitments_paise`, `premiums_paise`, counts, `total_paise`, `monthly_sinking_fund_paise`). Premiums come only from the Insurance tab, so a policy must not also be entered as a commitment |
 | `GET /dashboard?asOf=YYYY-MM-DD` | All §6.4 metrics, goal metrics and alerts (live) |
 | `GET /snapshots` · `GET /snapshots/months` · `GET /snapshots/:id` · `POST /snapshots/:id/refresh?confirm=1` · `POST /snapshots/fill-missing` · `DELETE /snapshots/:id?confirm=1` | Monthly snapshots. Delete refuses the open month |
 | `GET /journey` | Monthly series built from snapshots for the charts, with each month's status and any missing months |

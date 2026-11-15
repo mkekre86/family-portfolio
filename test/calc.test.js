@@ -45,6 +45,22 @@ test('AT-3 annual commitments exclude employer cover', () => {
   assert.equal(total / 12, 2250000);
 });
 
+test('AT-3 annual commitments breakdown separates premiums, counting each policy once', () => {
+  const commitments = [
+    { is_active: 1, amount_per_payment_paise: 6000000, frequency: 'Quarterly' },
+    { is_active: 0, amount_per_payment_paise: 9900000, frequency: 'Annual' },
+  ];
+  const policies = [
+    { is_active: 1, is_employer_cover: 0, annual_premium_paise: 3000000 },
+    { is_active: 1, is_employer_cover: 1, annual_premium_paise: 9900000 },
+    { is_active: 0, is_employer_cover: 0, annual_premium_paise: 9900000 },
+  ];
+  assert.deepEqual(calc.annualCommitmentsBreakdown(commitments, policies, { Quarterly: 4, Annual: 1 }), {
+    commitments_paise: 24000000, commitment_count: 1, premiums_paise: 3000000, policy_count: 1,
+    total_paise: 27000000, monthly_sinking_fund_paise: 2250000,
+  });
+});
+
 test('AT-5 allocation in force follows the effective dates', () => {
   const rows = [
     { goal_id: 1, effective_from: '2026-01-01', effective_to: '2026-11-30' },

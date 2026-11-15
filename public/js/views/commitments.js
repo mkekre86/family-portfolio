@@ -36,14 +36,27 @@ async function sips(el, c) {
   });
 }
 
+// Premiums belong on the Insurance tab, which already feeds the annual total.
+const INSURANCE_WORDS = /\b(insurance|premium|policy|lic|mediclaim)\b/i;
+export const premiumWarning = (v) => (INSURANCE_WORDS.test(v.item ?? '')
+  ? 'Insurance premiums are already counted from the Insurance tab. Add the policy there instead, unless this is not an insurance policy.' : null);
+
+async function annualSummary() {
+  const s = await api('/commitments/summary');
+  const parts = [`${fmt.inr(s.commitments_paise)} from ${s.commitment_count} commitment${s.commitment_count === 1 ? '' : 's'}`,
+    `${fmt.inr(s.premiums_paise)} insurance premiums from ${s.policy_count} polic${s.policy_count === 1 ? 'y' : 'ies'} on the Insurance tab`];
+  return h('div', { class: 'notice' }, h('strong', {}, `Annual total ${fmt.inr(s.total_paise)}`), ` = ${parts.join(' + ')}. `,
+    `Set aside ${fmt.inr(s.monthly_sinking_fund_paise)} a month. Employer-paid policies are not counted.`);
+}
+
 const commitments = (el, c) => crudSection(el, {
-  title: 'Commitment', endpoint: '/commitments', deactivate: { is_active: 0 }, defaults: { is_active: 1 },
+  title: 'Commitment', endpoint: '/commitments', deactivate: { is_active: 0 }, defaults: { is_active: 1 }, header: annualSummary,
   columns: [
     { label: 'Item', value: (r) => [r.item, ' ', activeBadge(r.is_active)] }, { label: 'Category', value: (r) => r.category }, { label: 'For', value: (r) => r.for_member_name ?? '' },
     { label: 'Amount', num: true, value: (r) => fmt.inr(r.amount_per_payment_paise) }, { label: 'Frequency', value: (r) => r.frequency }, { label: 'Next due', value: (r) => fmt.date(r.next_due_date) },
   ],
   fields: () => [
-    { name: 'item', label: 'Item', required: true, wide: true }, { name: 'category', label: 'Category', type: 'select', required: true, options: c.lookup('commitment_category') },
+    { name: 'item', label: 'Item', required: true, wide: true, warnIf: premiumWarning }, { name: 'category', label: 'Category', type: 'select', required: true, options: c.lookup('commitment_category') },
     { name: 'frequency', label: 'Frequency', type: 'select', required: true, options: c.lookup('frequency') }, { name: 'amount_per_payment_paise', label: 'Amount per payment (₹)', type: 'money', required: true },
     { name: 'next_due_date', label: 'Next due', type: 'date' }, { name: 'for_member_id', label: 'For', type: 'select', numeric: true, options: c.members }, { name: 'payer_member_id', label: 'Paid by', type: 'select', numeric: true, options: c.members }, activeField, noteField,
   ],

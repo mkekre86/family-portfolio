@@ -52,6 +52,33 @@ test('AT-3 annual commitments goal', () => withApp(async (app) => {
   assert.equal(d.summary.health_cover_paise, 100);
 }));
 
+test('AT-3 commitments summary matches the dashboard total', () => withApp(async (app) => {
+  await must(app.post('/commitments', { item: 'Fees', category: 'School Fees', amount_per_payment_paise: 6000000, frequency: 'Quarterly' }));
+  await must(app.post('/insurance', { policy_type: 'Term Life', annual_premium_paise: 3000000 }));
+  const s = await must(app.get('/commitments/summary'));
+  assert.equal(s.premiums_paise, 3000000);
+  assert.equal(s.policy_count, 1);
+  assert.equal(s.total_paise, (await dashboard(app, D)).summary.annual_commitments_paise);
+  assert.equal((await must(app.get('/commitments'))).length, 1, 'the list route still works beside /summary');
+}));
+
+test('AT-3 commitments summary with nothing entered is all zeros', () => withApp(async (app) => {
+  assert.deepEqual(await must(app.get('/commitments/summary')), {
+    commitments_paise: 0, commitment_count: 0, premiums_paise: 0, policy_count: 0, total_paise: 0, monthly_sinking_fund_paise: 0,
+  });
+}));
+
+test('AT-3 commitments summary leaves out employer cover and inactive rows', () => withApp(async (app) => {
+  const fees = await must(app.post('/commitments', { item: 'Fees', category: 'School Fees', amount_per_payment_paise: 6000000, frequency: 'Quarterly' }));
+  await must(app.post('/commitments', { item: 'Old club', category: 'Other', amount_per_payment_paise: 1000000, frequency: 'Annual', is_active: 0 }));
+  await must(app.post('/insurance', { policy_type: 'Term Life', annual_premium_paise: 3000000 }));
+  await must(app.post('/insurance', { policy_type: 'Health - Individual', annual_premium_paise: 500000, is_employer_cover: 1 }));
+  await must(app.post('/insurance', { policy_type: 'Vehicle', annual_premium_paise: 800000, is_active: 0 }));
+  const s = await must(app.get('/commitments/summary'));
+  assert.deepEqual([s.commitment_count, s.policy_count, s.total_paise], [1, 1, 27000000]);
+  assert.equal((await must(app.get(`/commitments/${fees.id}`))).item, 'Fees', 'GET by id is not shadowed by /summary');
+}));
+
 test('AT-4 over-allocation is rejected with 409', () => withApp(async (app) => {
   const a = await addGoal(app, 'A');
   const b = await addGoal(app, 'B');

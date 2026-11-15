@@ -1,8 +1,10 @@
 // Field definitions and CRUD routers for the record-keeping tables (FR-3 to FR-6).
+import express from 'express';
 import { ApiError, crudRouter, latestFirst, requireDate, requireInt } from '../http.js';
 import { closeHolding, saveBankBalance, saveLiabilityBalance, saveValuation } from '../services/observations.js';
 import { bankLabel } from '../labels.js';
-import { SIP_PER_YEAR, SIP_TYPES, sipMonthlyEquivalent } from '../calc.js';
+import { SIP_PER_YEAR, SIP_TYPES, annualCommitmentsBreakdown, sipMonthlyEquivalent } from '../calc.js';
+import { perYearMap } from '../services/dataset.js';
 
 const member = (extra = {}) => ({ type: 'fk', table: 'member', ...extra });
 const notes = { type: 'text' };
@@ -287,7 +289,14 @@ export function insuranceRouter(ctx) {
 }
 
 export function commitmentsRouter(ctx) {
-  return crudRouter(ctx, {
+  const router = express.Router();
+  // What the annual total is made of, so the screen can show that insurance premiums are already in it.
+  router.get('/summary', (req, res) => {
+    const db = ctx.db;
+    res.json(annualCommitmentsBreakdown(db.prepare('SELECT * FROM commitment').all(),
+      db.prepare('SELECT * FROM insurance_policy').all(), perYearMap(db)));
+  });
+  router.use(crudRouter(ctx, {
     table: 'commitment',
     list: (db) => db.prepare(`SELECT c.*, m.name AS for_member_name FROM commitment c
       LEFT JOIN member m ON m.id = c.for_member_id ORDER BY c.next_due_date IS NULL, c.next_due_date, c.id`).all(),
@@ -302,5 +311,6 @@ export function commitmentsRouter(ctx) {
       is_active: { ...active, default: 1 },
       notes,
     },
-  });
+  }));
+  return router;
 }

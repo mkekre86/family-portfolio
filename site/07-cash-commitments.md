@@ -35,17 +35,21 @@ A weekly SIP counts as a monthly amount everywhere else: **weekly amount Ã— 52 Ã
 
 ## Annual commitments
 
-These are big regular payments that aren't monthly: school fees, society maintenance, vehicle insurance, subscriptions. Enter each with its **amount per payment**, **frequency** and **next due** date.
+These are big regular payments that aren't monthly: school fees, society maintenance, property tax, subscriptions. Enter each with its **amount per payment**, **frequency** and **next due** date.
+
+> **Don't add insurance premiums here.** Record each policy once, on the [Insurance](#insurance) tab. Its premium is already counted in your annual commitments, so adding it here as well would count it twice.
 
 ![The list of annual commitments](images/commitments-annual.png)
 
-The app adds these up into **Annual commitments** and suggests a monthly **sinking fund**: the amount to set aside each month so the bills never surprise you. The starter goal "Annual Commitments" uses this total as its cost.
+The app adds these up, together with the premiums from the Insurance tab, into **Annual commitments** and suggests a monthly **sinking fund**: the amount to set aside each month so the bills never surprise you. The starter goal "Annual Commitments" uses this total as its cost.
 
 > **After you pay one, change its Next due date** to the next time it's due. The app doesn't move dates forward by itself.
 
 ## Insurance
 
 Record each policy's type, insurer, **sum insured**, **annual premium** and **next due** date. Tick **Employer-provided cover** for policies your employer pays for. These count towards your cover, but not towards your costs.
+
+Every other active policy's **annual premium** is added to your annual commitments and to the sinking fund. If you pay a premium monthly or quarterly, enter the total for the year.
 
 ![The list of insurance policies](images/commitments-insurance.png)
 

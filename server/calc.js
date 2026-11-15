@@ -38,13 +38,20 @@ export const allocationsInForce = (allocs, D) =>
  * What the family pays yearly for known recurring costs, which the sinking fund must cover.
  * Employer-paid insurance is excluded: it adds cover but costs the family nothing.
  */
-export function annualCommitmentsTotal(commitments, policies, perYear) {
-  const recurring = commitments.filter((c) => c.is_active)
-    .reduce((sum, c) => sum + c.amount_per_payment_paise * (perYear[c.frequency] ?? 1), 0);
-  const premiums = policies.filter((p) => p.is_active && !p.is_employer_cover)
-    .reduce((sum, p) => sum + (p.annual_premium_paise ?? 0), 0);
-  return recurring + premiums;
+export function annualCommitmentsBreakdown(commitments, policies, perYear) {
+  const active = commitments.filter((c) => c.is_active);
+  const paid = policies.filter((p) => p.is_active && !p.is_employer_cover);
+  const recurring = active.reduce((sum, c) => sum + c.amount_per_payment_paise * (perYear[c.frequency] ?? 1), 0);
+  const premiums = paid.reduce((sum, p) => sum + (p.annual_premium_paise ?? 0), 0);
+  return {
+    commitments_paise: recurring, commitment_count: active.length,
+    premiums_paise: premiums, policy_count: paid.length,
+    total_paise: recurring + premiums, monthly_sinking_fund_paise: Math.round((recurring + premiums) / 12),
+  };
 }
+
+export const annualCommitmentsTotal = (commitments, policies, perYear) =>
+  annualCommitmentsBreakdown(commitments, policies, perYear).total_paise;
 
 export const SIP_TYPES = ['Mutual Fund', 'Stock'];
 export const SIP_PER_YEAR = { Weekly: 52, Monthly: 12 };

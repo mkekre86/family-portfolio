@@ -164,7 +164,7 @@ function controlFor(f, value) {
   }
 }
 
-/** Builds a form. Returns { el, read(), showErrors(fields) }. Field: {name,label,type,required,options,showIf,wide,hint}. */
+/** Builds a form. Returns { el, read(), showErrors(fields) }. Field: {name,label,type,required,options,showIf,wide,hint,warnIf}. warnIf(values) returns a non-blocking note or null. */
 export function buildForm(fields, values = {}) {
   const wraps = new Map();
   const grid = h('div', { class: 'form-grid' });
@@ -185,13 +185,18 @@ export function buildForm(fields, values = {}) {
 
   const refresh = () => {
     const current = read();
-    for (const f of fields) wraps.get(f.name).wrap.classList.toggle('hidden', Boolean(f.showIf && !f.showIf(current)));
+    for (const f of fields) {
+      const { wrap, warn } = wraps.get(f.name);
+      wrap.classList.toggle('hidden', Boolean(f.showIf && !f.showIf(current)));
+      if (warn) warn.textContent = f.warnIf(current) ?? '';
+    }
   };
 
   for (const f of fields) {
     const label = `${f.label}${f.required ? ' *' : ''}`;
     let wrap;
     let input;
+    let warn = null;
     const error = h('div', { class: 'error', id: `e-${f.name}` });
     if (f.type === 'checkbox') {
       input = h('input', { type: 'checkbox', id: `f-${f.name}`, checked: Boolean(values?.[f.name]) });
@@ -199,10 +204,12 @@ export function buildForm(fields, values = {}) {
     } else {
       input = controlFor(f, values?.[f.name] ?? f.defaultValue);
       const hint = f.hint ?? (f.name === 'notes' ? NOTES_HINT : null);
-      wrap = h('label', { class: `field${f.wide || f.type === 'textarea' ? ' wide' : ''}` }, h('span', { class: 'label' }, label), input, hint ? h('div', { class: 'hint' }, hint) : null, error);
+      warn = f.warnIf ? h('div', { class: 'hint warn', role: 'status' }) : null;
+      wrap = h('label', { class: `field${f.wide || f.type === 'textarea' ? ' wide' : ''}` }, h('span', { class: 'label' }, label), input, hint ? h('div', { class: 'hint' }, hint) : null, warn, error);
     }
     input.addEventListener('change', refresh);
-    wraps.set(f.name, { wrap, input, error });
+    if (warn) input.addEventListener('input', refresh);
+    wraps.set(f.name, { wrap, input, error, warn });
     grid.append(wrap);
   }
   refresh();
@@ -269,7 +276,7 @@ export function tabs(items, onSelect) {
 
 /**
  * Standard record list: table, add/edit dialog, and delete that offers deactivate when blocked (FR-6).
- * cfg: {title,endpoint,columns:[{label,value(row),num}],fields(row),rowClass,extra(row,reload),filter,deactivate}
+ * cfg: {title,endpoint,columns:[{label,value(row),num}],fields(row),rowClass,extra(row,reload),filter,deactivate,header(rows)}
  */
 export async function crudSection(container, cfg) {
   const body = h('div', {});
@@ -307,10 +314,13 @@ export async function crudSection(container, cfg) {
         h('button', { onclick: () => edit(row) }, 'Edit'),
         h('button', { onclick: () => guard(() => remove(row)) }, 'Delete')))));
     const empty = h('tr', {}, h('td', { colspan: cfg.columns.length + 1, class: 'muted' }, 'Nothing here yet.'));
-    body.replaceChildren(
+    // Native replaceChildren would print a missing header as the text "null", so only real nodes go in.
+    const header = cfg.header ? await cfg.header(rows) : null;
+    body.replaceChildren(...[
       h('div', { class: 'actions' }, h('button', { class: 'primary', onclick: () => edit(null) }, `Add ${cfg.title}`)),
+      header,
       table([...cfg.columns, { label: '' }], rows.length ? rowEls : [empty]),
-    );
+    ].filter(Boolean));
   }
   await reload();
 }

@@ -387,10 +387,6 @@ function computeAlerts({ data, D, year, dueSoonDays, assets, activeGoals, staleV
   }
   // Money kept for annual commitments should also be allocated to that goal, or the goal reads less funded than it is.
   const annualGoals = data.goals.filter((g) => g.cost_mode === 'annual_commitments' && g.status === 'active');
-  // Yearly bills with no goal to track them: the goals table has no row for them and nothing measures them.
-  if (!annualGoals.length && annualMonthly > 0) {
-    add('annual_no_goal', `Annual commitments of ${rupees(annualMonthly * 12)} a year have no goal tracking them. On Goals, add a goal with its cost set "From annual commitments"`);
-  }
   if (annualGoals.length) {
     const ids = new Set(annualGoals.map((g) => g.id));
     for (const a of assets) {

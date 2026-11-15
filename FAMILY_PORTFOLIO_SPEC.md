@@ -535,7 +535,6 @@ Bank total · Investments total · Liabilities total · Gross assets · **Net wo
 - A bank account or active holding matures within `due_soon_days` ("Maturing soon"), or has matured and still holds a value ("Matured: renew it or close it"). The date never rolls forward by itself
 - Annual commitments due within `due_soon_days` (overdue included), taken in date order, exceed the money saved for them (the Annual Commitments goal's earmarked value, or the Annual Commitments accounts if there is no such goal) plus the monthly set-aside still to come before each due date (`cost_today / 12 × days_to_due / (365/12)`): "Annual commitments: ₹X due by {date}, but only ₹Y is saved and the monthly set-aside will not cover the rest in time"
 - A `One-time` commitment's `next_due_date` has passed and it is still active: "… was a one-time payment due on {date}. If it is paid, mark it inactive"
-- Annual commitments total more than 0 but no active goal is in `annual_commitments` mode: "Annual commitments of ₹X a year have no goal tracking them. On Goals, add a goal with its cost set \"From annual commitments\""
 - A bank account with purpose "Annual Commitments" holds a value but has no allocation to any active goal in `annual_commitments` mode (only when such a goal exists): "… holds money for annual commitments but is not allocated to the {goal} goal"
 
 ---

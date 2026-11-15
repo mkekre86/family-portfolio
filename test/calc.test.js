@@ -267,3 +267,13 @@ test('§6.3a the Annual Commitments goal is judged against what should be saved 
   // With no bills at all, there is nothing to aim for.
   assert.equal(calc.computeDashboard(emptyData({ goals: [annualGoal] }), D).goals[0].status, 'Set target');
 });
+
+test('an alert asks for a goal when annual commitments have none', () => {
+  const commitments = [{ is_active: 1, item: 'Fees', amount_per_payment_paise: 6000000, frequency: 'Quarterly', next_due_date: calc.addDays(D, 60) }];
+  const alerts = (over) => calc.computeDashboard(emptyData({ commitments, ...over }), D).alerts.filter((a) => a.type === 'annual_no_goal').map((a) => a.message);
+  assert.deepEqual(alerts({ goals: [goal()] }), ['Annual commitments of ₹2,40,000 a year have no goal tracking them. On Goals, add a goal with its cost set "From annual commitments"']);
+  assert.deepEqual(alerts({ goals: [goal({ cost_mode: 'annual_commitments' })] }), [], 'quiet once a goal tracks them');
+  assert.equal(alerts({ goals: [goal({ cost_mode: 'annual_commitments', status: 'achieved' })] }).length, 1, 'an achieved goal no longer tracks them');
+  assert.deepEqual(alerts({ commitments: [], goals: [] }), [], 'quiet with no commitments');
+  assert.deepEqual(alerts({ commitments: [{ ...commitments[0], is_active: 0 }] }), [], 'quiet when every commitment is inactive');
+});

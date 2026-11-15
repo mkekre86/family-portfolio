@@ -40,6 +40,7 @@ The app tells you what needs attention, so you don't have to go looking:
 - goals that have drifted from their equity target, or are close to their target year
 - values not updated for over a month
 - accounts with no nominee, or new holdings with no goal
+- annual commitments with no goal tracking them (add a goal whose cost is set **From annual commitments**)
 - an Annual Commitments account that isn't allocated to the Annual Commitments goal
 - yearly bills due soon that your savings and monthly set-aside won't cover in time
 - a one-time commitment whose date has passed

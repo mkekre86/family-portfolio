@@ -27,7 +27,7 @@ The Dashboard is your one-screen summary. Use the **Month** box at the top right
 | **Unallocated** | Money without a goal yet. Aim for zero |
 | **Monthly SIPs** | All active SIPs as a monthly amount. Weekly SIPs are converted |
 | **Annual commitments** | Yearly bills and premiums, plus the monthly amount to set aside |
-| **Saved for annual commitments** | Money in bank accounts whose purpose is Annual Commitments. Below it: whether that covers what your yearly bills should have built up by today. See [How annual commitments work](07-cash-commitments.md#how-annual-commitments-work) |
+| **Saved for annual commitments** | Money in bank accounts whose purpose is Annual Commitments, with the Annual Commitments goal's % funded below it. See [How annual commitments work](07-cash-commitments.md#how-annual-commitments-work) |
 | **Emergency fund** | How much is set aside compared with the target |
 | **Term cover** and **Health cover** | Total sum insured, plus the next premium date |
 | **Equity share** | How much of your money is in equity |
@@ -41,8 +41,6 @@ The app tells you what needs attention, so you don't have to go looking:
 - values not updated for over a month
 - accounts with no nominee, or new holdings with no goal
 - an Annual Commitments account that isn't allocated to the Annual Commitments goal
-- yearly bills due soon that your savings and monthly set-aside won't cover in time
-- a one-time commitment whose date has passed
 
 ## The goals table
 
@@ -67,8 +65,6 @@ Under each goal's name, small grey text shows its **horizon**, such as **Long te
 | **Current SIP** | Your active SIPs linked to this goal | e.g. ₹10,000 |
 | **Equity** | Share of this goal's money in equity, with hybrid funds counted at half | e.g. 70% |
 
-In this example, ₹10,000 is less than the ₹15,800 needed, so the status is **SIP shortfall**.
-
-The **Annual Commitments** row works differently, because that money is spent every year: **Target** is what you should have saved by now, **Gap** is how far short of that you are, and **SIP needed** is the monthly set-aside. See [You don't need the whole year's amount saved](07-cash-commitments.md#you-dont-need-the-whole-years-amount-saved). Point at those numbers in the row for a reminder. The statuses are explained in [Set your goals](05-set-goals.md#what-the-status-means).
+In this example, ₹10,000 is less than the ₹15,800 needed, so the status is **SIP shortfall**. The statuses are explained in [Set your goals](05-set-goals.md#what-the-status-means).
 
 **Further down** the Dashboard, two breakdowns show your money **by owner** and **by asset class**.

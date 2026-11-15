@@ -48,18 +48,13 @@ async function annualSummary() {
   const parts = [`${fmt.inr(s.commitments_paise)} from ${s.commitment_count} commitment${s.commitment_count === 1 ? '' : 's'}`,
     `${fmt.inr(s.premiums_paise)} insurance premiums from ${s.policy_count} polic${s.policy_count === 1 ? 'y' : 'ies'} on the Insurance tab`];
   const saved = s.saved_accounts.length
-    ? [h('strong', {}, `Saved so far ${fmt.inr(s.saved_paise)}`), ` in ${s.saved_accounts.map((a) => a.label).join(', ')}.`]
+    ? [h('strong', {}, `Saved so far ${fmt.inr(s.saved_paise)}`), ` in ${s.saved_accounts.map((a) => a.label).join(', ')}`,
+      s.goal_funded_pct != null ? `. The goal is ${fmt.pct(s.goal_funded_pct, 0)} funded.` : '.']
     : ['No account is set aside for this yet. Give a bank account the purpose ', h('strong', {}, 'Annual Commitments'), ' on the Accounts page.'];
-  // A revolving fund only needs what each bill has built up since it was last paid, not the whole year.
-  const ok = s.saved_paise >= s.should_have_paise;
-  const needed = [h('strong', {}, `Should have saved by now ${fmt.inr(s.should_have_paise)}`),
-    ` (each bill builds up evenly until its due date). ${ok ? 'You are on track.' : `You are ${fmt.inr(s.should_have_paise - s.saved_paise)} short.`} `,
-    `Due in the next 90 days: ${fmt.inr(s.due_next_90_paise)}.`,
-    s.missing_due_dates ? ` ${s.missing_due_dates} item${s.missing_due_dates === 1 ? ' has' : 's have'} no next due date, so half of each is assumed. Add the dates for a better figure.` : ''];
   return h('div', { class: 'notice' },
     h('p', {}, h('strong', {}, `Annual total ${fmt.inr(s.total_paise)}`), ` = ${parts.join(' + ')}. `,
       `Set aside ${fmt.inr(s.monthly_sinking_fund_paise)} a month. Employer-paid policies are not counted.`),
-    h('p', {}, saved), h('p', {}, needed));
+    h('p', {}, saved));
 }
 
 const commitments = (el, c) => crudSection(el, {

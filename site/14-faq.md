@@ -40,9 +40,6 @@ Edit the policy and move **Next due** to next year. Do the same for annual commi
 **What's the difference between annual commitments and a sinking fund?**
 There isn't one in this app. Annual commitments are your yearly bills, and the money you save each month to pay them is called **Saved for annual commitments**. Elsewhere you may see that money called a *sinking fund*. Keep it in a bank account with the purpose **Annual Commitments** and allocate it to the Annual Commitments goal. See [How annual commitments work](07-cash-commitments.md#how-annual-commitments-work).
 
-**Why does my Annual Commitments goal say "On track" when I haven't saved the full year's amount?**
-Because that money gets spent during the year. The goal only needs what each bill should have built up by today, not the whole yearly total. See [You don't need the whole year's amount saved](07-cash-commitments.md#you-dont-need-the-whole-years-amount-saved).
-
 **Where did the Tier box on a goal go?**
 The app now works it out for you from the target year and calls it the **horizon**: Short term (up to 3 years), Medium term (4 to 7) or Long term (8 or more). It changes by itself as the years pass. See [How far away is the goal?](05-set-goals.md#how-far-away-is-the-goal-the-horizon)
 

@@ -65,8 +65,8 @@ export const allocationsInForce = (allocs, D) =>
  * What the family pays yearly for known recurring costs, which the sinking fund must cover.
  * Employer-paid insurance is excluded: it adds cover but costs the family nothing.
  */
-export function annualCommitmentsBreakdown(commitments, policies, perYear, D) {
-  const active = commitments.filter((c) => c.is_active && oneTimeCounts(c, D));
+export function annualCommitmentsBreakdown(commitments, policies, perYear) {
+  const active = commitments.filter((c) => c.is_active);
   const paid = policies.filter((p) => p.is_active && !p.is_employer_cover);
   const recurring = active.reduce((sum, c) => sum + c.amount_per_payment_paise * (perYear[c.frequency] ?? 1), 0);
   const premiums = paid.reduce((sum, p) => sum + (p.annual_premium_paise ?? 0), 0);
@@ -77,58 +77,8 @@ export function annualCommitmentsBreakdown(commitments, policies, perYear, D) {
   };
 }
 
-export const annualCommitmentsTotal = (commitments, policies, perYear, D) =>
-  annualCommitmentsBreakdown(commitments, policies, perYear, D).total_paise;
-
-const DAYS_PER_YEAR = 365;
-const isOneTime = (c) => c.frequency === 'One-time';
-/**
- * A one-time commitment counts only in the 12 months before its due date, and not at all once that
- * date has passed (it is then assumed paid; an alert asks to mark it inactive). Without a date it counts.
- */
-function oneTimeCounts(c, D) {
-  if (!isOneTime(c) || !D || !c.next_due_date) return true;
-  const days = daysBetween(D, c.next_due_date);
-  return days >= 0 && days <= DAYS_PER_YEAR;
-}
-
-/**
- * Annual commitments are a revolving fund, not a lump-sum goal: each bill fills up evenly between payments.
- * For each active bill (and each premium the family pays), what should be saved for it on D:
- *   cycle = 365 ÷ payments per year days (a premium or a one-time bill: 365)
- *   due date passed → the full amount · due a full cycle or more away → 0 · no due date → half the amount
- *   otherwise → amount × (cycle − days to due) ÷ cycle
- */
-export function annualCommitmentsAccrual(commitments, policies, perYear, D) {
-  const items = [];
-  for (const c of commitments) {
-    if (!c.is_active || !oneTimeCounts(c, D)) continue;
-    const cycle = isOneTime(c) ? DAYS_PER_YEAR : DAYS_PER_YEAR / (perYear[c.frequency] ?? 1);
-    items.push({ name: c.item, amount: c.amount_per_payment_paise, due: c.next_due_date ?? null, cycle });
-  }
-  for (const p of policies) {
-    if (!p.is_active || p.is_employer_cover || !p.annual_premium_paise) continue;
-    items.push({ name: `${p.policy_type} premium`, amount: p.annual_premium_paise, due: p.next_due_date ?? null, cycle: DAYS_PER_YEAR });
-  }
-  for (const it of items) {
-    it.days_to_due = it.due ? daysBetween(D, it.due) : null;
-    if (it.due == null) it.should_have = it.amount / 2;
-    else if (it.days_to_due < 0) it.should_have = it.amount;
-    else if (it.days_to_due >= it.cycle) it.should_have = 0;
-    else it.should_have = (it.amount * (it.cycle - it.days_to_due)) / it.cycle;
-  }
-  /** Bills due on or before D + days, overdue ones included. */
-  const dueWithin = (days) => items.filter((it) => it.due != null && it.days_to_due <= days);
-  return {
-    should_have_paise: Math.round(items.reduce((s, it) => s + it.should_have, 0)),
-    missing_due_dates: items.filter((it) => it.due == null).length,
-    dueWithin,
-    items,
-  };
-}
-
-/** Rupees for alert text, Indian grouping, no paise: ₹46,800. */
-const rupees = (paise) => `₹${Math.round(paise / 100).toLocaleString('en-IN')}`;
+export const annualCommitmentsTotal = (commitments, policies, perYear) =>
+  annualCommitmentsBreakdown(commitments, policies, perYear).total_paise;
 
 /** Bank accounts with this purpose hold the money saved for annual commitments (the sinking fund). */
 export const ANNUAL_COMMITMENTS_PURPOSE = 'Annual Commitments';
@@ -159,18 +109,15 @@ export function goalCostToday(goal, { annualCommitments, emergencyMonths }) {
  * set aside gets there if it grows at the expected return, and what monthly SIP closes the gap.
  * `equityEarmarked` is the equity-equivalent part of the earmarked money.
  */
-export function goalMetrics(goal, { earmarked, equityEarmarked, currentSip, costToday, year, annual }) {
-  // Annual commitments (§6.3a): measured against what should be saved by today, topped up monthly.
-  const revolving = goal.cost_mode === 'annual_commitments' && annual != null;
-  const yearsLeft = revolving || goal.target_year == null ? 0 : Math.max(0, goal.target_year - year);
-  const inflatedTarget = revolving ? annual.shouldHave : costToday * (1 + goal.inflation_rate) ** yearsLeft;
+export function goalMetrics(goal, { earmarked, equityEarmarked, currentSip, costToday, year }) {
+  const yearsLeft = goal.target_year == null ? 0 : Math.max(0, goal.target_year - year);
+  const inflatedTarget = costToday * (1 + goal.inflation_rate) ** yearsLeft;
   const projected = earmarked * (1 + goal.expected_return) ** yearsLeft;
   const gap = Math.max(0, inflatedTarget - projected);
-  const sip = revolving ? costToday / 12 : sipNeeded(gap, goal.expected_return, yearsLeft);
+  const sip = sipNeeded(gap, goal.expected_return, yearsLeft);
 
   let status;
-  if (revolving) status = costToday === 0 ? 'Set target' : earmarked >= inflatedTarget ? 'On track' : 'Shortfall – top up now';
-  else if (inflatedTarget === 0) status = 'Set target';
+  if (inflatedTarget === 0) status = 'Set target';
   else if (projected >= inflatedTarget) status = 'On track';
   else if (yearsLeft === 0) status = 'Shortfall – top up now';
   else if (currentSip >= sip) status = 'On track with SIP';
@@ -185,7 +132,6 @@ export function goalMetrics(goal, { earmarked, equityEarmarked, currentSip, cost
     tier: goalHorizon(goal, year).label, // snapshots keep this in their tier column
     horizon: goalHorizon(goal, year).label,
     priority: goal.priority,
-    cost_mode: goal.cost_mode,
     lifecycle: goal.status,
     cost_today_paise: Math.round(costToday),
     target_year: goal.target_year,
@@ -195,7 +141,7 @@ export function goalMetrics(goal, { earmarked, equityEarmarked, currentSip, cost
     years_left: yearsLeft,
     inflated_target_paise: Math.round(inflatedTarget),
     earmarked_paise: Math.round(earmarked),
-    funded_pct: inflatedTarget > 0 ? earmarked / inflatedTarget : revolving && costToday > 0 ? 1 : 0,
+    funded_pct: inflatedTarget > 0 ? earmarked / inflatedTarget : 0,
     projected_paise: Math.round(projected),
     gap_paise: Math.round(gap),
     sip_needed_paise: Math.round(sip),
@@ -256,8 +202,7 @@ export function computeDashboard(data, D) {
     }
   }
 
-  const annualCommitments = annualCommitmentsTotal(commitments, policies, perYear, D);
-  const accrual = annualCommitmentsAccrual(commitments, policies, perYear, D);
+  const annualCommitments = annualCommitmentsTotal(commitments, policies, perYear);
   const emergencyMonths = Number(settings.emergency_months);
   const sipTotalsByGoal = new Map();
   for (const s of sips) if (s.is_active && s.goal_id) sumMap(sipTotalsByGoal, s.goal_id, s.monthly_amount_paise);
@@ -268,7 +213,6 @@ export function computeDashboard(data, D) {
     currentSip: sipTotalsByGoal.get(g.id) ?? 0,
     costToday: goalCostToday(g, { annualCommitments, emergencyMonths }),
     year,
-    annual: { shouldHave: accrual.should_have_paise },
   }));
   const activeGoals = goalRows.filter((g) => g.lifecycle === 'active');
 
@@ -321,7 +265,6 @@ export function computeDashboard(data, D) {
     monthly_sinking_fund_paise: Math.round(annualCommitments / 12),
     sinking_fund_balance_paise: sinkingBalance,
     annual_commitments_goal_funded_pct: annualGoal ? annualGoal.funded_pct : null,
-    annual_commitments_should_have_paise: accrual.should_have_paise,
     emergency_target_paise: emergency.reduce((s, g) => s + g.inflated_target_paise, 0),
     emergency_earmarked_paise: emergency.reduce((s, g) => s + g.earmarked_paise, 0),
     term_cover_paise: coverOf((t) => t === 'Term Life'),
@@ -343,11 +286,11 @@ export function computeDashboard(data, D) {
     assets: assets.map(({ row, ...a }) => a),
     last_value_date: data.lastValueDate ?? null,
     days_since_values: data.lastValueDate ? daysBetween(data.lastValueDate, D) : null,
-    alerts: computeAlerts({ data, D, year, dueSoonDays, assets, activeGoals, staleValue, unallocatedHoldings, accrual, annualSaved: annualGoal ? annualGoal.earmarked_paise : sinkingBalance, annualMonthly: annualCommitments / 12 }),
+    alerts: computeAlerts({ data, D, year, dueSoonDays, assets, activeGoals, staleValue, unallocatedHoldings }),
   };
 }
 
-function computeAlerts({ data, D, year, dueSoonDays, assets, activeGoals, staleValue, unallocatedHoldings, accrual, annualSaved, annualMonthly }) {
+function computeAlerts({ data, D, year, dueSoonDays, assets, activeGoals, staleValue, unallocatedHoldings }) {
   const alerts = [];
   const add = (type, message) => alerts.push({ type, message });
 
@@ -362,19 +305,6 @@ function computeAlerts({ data, D, year, dueSoonDays, assets, activeGoals, staleV
     if (!c.is_active || !c.next_due_date) continue;
     const days = daysBetween(D, c.next_due_date);
     if (days >= 0 && days <= dueSoonDays) add('commitment_due', `Due soon: ${c.item} on ${displayDate(c.next_due_date)} (${days} days)`);
-    if (isOneTime(c) && days < 0) add('one_time_past', `${c.item} was a one-time payment due on ${displayDate(c.next_due_date)}. If it is paid, mark it inactive`);
-  }
-  // Bills due within the due-soon window (overdue ones included) that the money saved, plus the monthly
-  // set-aside still to come before each due date, cannot cover. Checked in date order, so the first
-  // shortfall is reported.
-  let dueSoFar = 0;
-  for (const it of accrual.dueWithin(dueSoonDays).sort((a, b) => a.days_to_due - b.days_to_due)) {
-    dueSoFar += it.amount;
-    const topUps = annualMonthly * (Math.max(0, it.days_to_due) / (DAYS_PER_YEAR / 12));
-    if (annualSaved + topUps < dueSoFar) {
-      add('annual_short', `Annual commitments: ${rupees(dueSoFar)} due by ${displayDate(it.days_to_due < 0 ? D : it.due)}, but only ${rupees(annualSaved)} is saved and the monthly set-aside will not cover the rest in time`);
-      break;
-    }
   }
   // FDs, RDs and bonds with a maturity date: warn ahead, and keep reminding while money sits in a matured one.
   for (const a of assets) {

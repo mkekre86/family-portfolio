@@ -14,7 +14,9 @@ async function sips(el, c) {
   return crudSection(el, {
     title: 'SIP', endpoint: '/sips', deactivate: { is_active: 0 }, defaults: { is_active: 1 },
     columns: [
-      { label: 'Fund or stock', value: (r) => [r.scheme_name, ' ', h('span', { class: 'badge' }, r.sip_type), activeBadge(r.is_active)] }, { label: 'Owner', value: (r) => r.owner_name }, { label: 'Goal', value: (r) => r.goal_name ?? '' },
+      { label: 'Fund or stock', value: (r) => [r.scheme_name, ' ', h('span', { class: 'badge' }, r.sip_type), activeBadge(r.is_active)] },
+      { label: 'Debit account', value: (r) => r.debit_account_label ?? h('span', { class: 'muted' }, `Not set (${r.owner_name})`) },
+      { label: 'Goal', value: (r) => r.goal_name ?? '' },
       { label: 'Instalment', num: true, value: (r) => [fmt.inr(r.instalment_amount_paise ?? r.monthly_amount_paise), h('div', { class: 'muted' }, r.frequency)] },
       { label: 'Monthly equivalent', num: true, value: (r) => fmt.inr(r.monthly_amount_paise) },
       { label: 'Debits on', value: (r) => (r.frequency === 'Weekly' ? (WEEKDAYS[r.debit_weekday - 1] ?? '') : (r.debit_day ? `Day ${r.debit_day}` : '')) },

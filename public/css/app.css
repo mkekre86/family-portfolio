@@ -206,3 +206,12 @@ tr.group td { background: var(--surface-2); font-weight: 600; }
   .table-wrap { overflow: visible; }
   @page { size: A4; margin: 12mm; }
 }
+
+/* Hover / focus / tap explanations (lib.js installTips). A dotted underline marks what has one. */
+[data-tip] { cursor: help; }
+.tile[data-tip] .k, th[data-tip] { text-decoration: underline dotted var(--muted); text-underline-offset: 3px; }
+[data-tip]:focus-visible { outline: 2px solid var(--accent, #1d5fb4); outline-offset: 2px; }
+.tip-box { position: fixed; z-index: 1000; max-width: min(300px, calc(100vw - 16px)); background: var(--text, #1b1b1b); color: var(--bg, #fff);
+  padding: .5rem .7rem; border-radius: 8px; font-size: .85rem; line-height: 1.35; font-weight: 400; box-shadow: 0 4px 14px rgb(0 0 0 / .2); pointer-events: none; }
+.tip-box[hidden] { display: none; }
+@media print { .tip-box { display: none !important; } [data-tip] .k, th[data-tip] { text-decoration: none; } }

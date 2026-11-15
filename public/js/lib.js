@@ -95,8 +95,50 @@ export async function guard(fn) {
 
 export function table(headers, rows, opts = {}) {
   return h('div', { class: 'table-wrap' }, h('table', { class: opts.class },
-    h('thead', {}, h('tr', {}, headers.map((c) => h('th', { class: c.num ? 'num' : undefined, scope: 'col' }, c.label ?? c)))),
+    h('thead', {}, h('tr', {}, headers.map((c) => h('th', { class: c.num ? 'num' : undefined, scope: 'col', ...tipProps(c.tip) }, c.label ?? c)))),
     h('tbody', {}, rows)));
+}
+
+// Plain-language explanations that appear on hover, keyboard focus or tap. One floating box serves the whole page,
+// so it is never clipped by a scrolling table. Give any element tipProps(text).
+export const tipProps = (text) => (text ? { 'data-tip': text, tabindex: 0 } : {});
+
+export function installTips() {
+  const box = h('div', { class: 'tip-box', role: 'tooltip', id: 'tip-box', hidden: true });
+  document.body.append(box);
+  let current = null;
+  const hide = () => {
+    current?.removeAttribute('aria-describedby');
+    current = null;
+    box.hidden = true;
+  };
+  const show = (el) => {
+    if (current === el) return;
+    hide();
+    current = el;
+    box.textContent = el.dataset.tip;
+    box.hidden = false;
+    el.setAttribute('aria-describedby', 'tip-box');
+    const r = el.getBoundingClientRect();
+    const width = box.offsetWidth;
+    const left = Math.min(Math.max(8, r.left + r.width / 2 - width / 2), window.innerWidth - width - 8);
+    const below = r.bottom + 8 + box.offsetHeight < window.innerHeight;
+    box.style.left = `${left}px`;
+    box.style.top = `${below ? r.bottom + 8 : r.top - box.offsetHeight - 8}px`;
+  };
+  const onEnter = (e) => {
+    const el = e.target.closest?.('[data-tip]');
+    if (el) show(el);
+  };
+  document.addEventListener('mouseover', onEnter);
+  document.addEventListener('focusin', onEnter);
+  document.addEventListener('mouseout', (e) => {
+    if (current && !current.contains(e.relatedTarget) && document.activeElement !== current) hide();
+  });
+  document.addEventListener('focusout', (e) => { if (e.target === current) hide(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); });
+  window.addEventListener('scroll', hide, true);
+  window.addEventListener('hashchange', hide);
 }
 
 export function statusBadge(status) {

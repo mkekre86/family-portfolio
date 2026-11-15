@@ -65,3 +65,29 @@ test('a list screen without a summary shows no stray "null" (Settings → Member
   await crudSection(withHeader, { title: 'Commitment', endpoint: '/commitments', columns, fields: () => [], header: async () => 'Annual total' });
   assert.match(withHeader.textContent, /Add Commitment.*Annual total.*Asha/);
 });
+
+test('every Dashboard tile and goals-table column has a one-line explanation', async () => {
+  const parts = await import('../public/js/views/parts.js');
+  const source = fs.readFileSync(path.join(root, 'views', 'parts.js'), 'utf8');
+  const tiles = [...source.matchAll(/tile\('([^']+)'/g)].map((m) => m[1]);
+  assert.ok(tiles.length >= 15, `found ${tiles.length} tiles`);
+  for (const label of tiles) assert.ok(parts.TILE_TIPS[label], `tile "${label}" has no explanation`);
+  assert.deepEqual(Object.keys(parts.GOAL_COLUMN_TIPS), ['Goal', 'Status', 'Years left', 'Cost today', 'Target', 'Earmarked', 'Funded', 'Projected', 'Gap', 'SIP needed', 'Current SIP', 'Equity']);
+  for (const text of [...Object.values(parts.TILE_TIPS), ...Object.values(parts.GOAL_COLUMN_TIPS)]) {
+    assert.ok(text.length <= 200, `keep it short: ${text}`);
+    assert.doesNotMatch(text, /paise|calc|NULL|undefined/i);
+  }
+});
+
+test('a header with an explanation is focusable and carries it; one without stays plain', async (t) => {
+  const page = fakePage();
+  for (const [k, v] of Object.entries(page)) {
+    const before = Object.getOwnPropertyDescriptor(globalThis, k);
+    Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true });
+    t.after(() => (before ? Object.defineProperty(globalThis, k, before) : delete globalThis[k]));
+  }
+  const { table } = await import('../public/js/lib.js');
+  const th = table([{ label: 'Gap', tip: 'How far short' }, { label: 'Plain' }], []).children[0].children[0].children[0].children;
+  assert.deepEqual(th[0].attrs, { scope: 'col', 'data-tip': 'How far short', tabindex: 0 });
+  assert.deepEqual(th[1].attrs, { scope: 'col' });
+});

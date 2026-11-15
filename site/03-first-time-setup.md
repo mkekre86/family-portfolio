@@ -56,6 +56,8 @@ Open **Settings** in the left menu.
 
 ![Settings, Household tab](images/settings-household.png)
 
+When you change the household name and click **Save**, the new name appears at the top of every page straight away.
+
 **The Members tab** is where you add or rename members later. For a child, tick **Minor** and choose a **Guardian**.
 
 ![Settings, Members tab](images/settings-members.png)

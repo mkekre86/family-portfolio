@@ -18,6 +18,7 @@ async function household(panel) {
     assumptions.showErrors();
     try {
       state.household = await api('/household', { method: 'PUT', body: name.read() });
+      window.dispatchEvent(new Event('household-changed'));
       await api('/settings', { method: 'PUT', body: assumptions.read() });
       toast('Saved');
     } catch (err) {

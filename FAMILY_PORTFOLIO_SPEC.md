@@ -553,8 +553,8 @@ Priority: **P1** = MVP, must ship · **P2** = next · **P3** = later
 - **FR-17** Compare two months side by side: summary metrics and each goal's metrics, with differences shown.
 
 ### 7.6 Dashboard (P1)
-- **FR-18** Shows the §6.4 metrics and §6.5 alerts as of today, with a date picker for live "as of" views.
-- **FR-19** A goals table matching the Excel Goals sheet columns, with colour-coded status (and a text label, not colour alone).
+- **FR-18** Shows the §6.4 metrics and §6.5 alerts as of today, with a date picker for live "as of" views. Each tile has a one-line plain-language explanation shown on hover, keyboard focus or tap (`TILE_TIPS` in `views/parts.js`).
+- **FR-19** A goals table matching the Excel Goals sheet columns, with colour-coded status (and a text label, not colour alone). Each column header has a one-line explanation shown the same way (`GOAL_COLUMN_TIPS`).
 - **FR-20** "Values last updated {date} ({n} days ago)", and an alert when it's more than 31 days.
 
 ### 7.7 Reviews and decisions (P1)
@@ -576,14 +576,14 @@ Priority: **P1** = MVP, must ship · **P2** = next · **P3** = later
 - **P2 FR-30** LAN mode, so the app works from the family's phones on home Wi-Fi: bind to `0.0.0.0`, **require a PIN** (§9.3), and show the Mac's local URL in Settings. Off by default.
 - **P2 FR-31** Monthly cash-flow log: income for each earner, essential expenses, other expenses → savings rate, stored per month and added to snapshots and the Journey screen.
 - **P2 FR-32** Printable views (CSS `@media print`) for the Dashboard and Goals, on A4.
-- **P2 FR-33** Retirement corpus helper: monthly expense today, years to retirement, years in retirement, inflation and post-retirement return → corpus in today's ₹, which can be copied into the goal's `cost_today`.
+- **P2 FR-33** Retirement corpus helper (button "Calculate retirement corpus" on Goals): monthly expense today, years to retirement, years in retirement, inflation and post-retirement return → corpus in today's ₹, which can be copied into the goal's `cost_today`.
 - **P2 FR-34** Automated CAS PDF import: FR-35 to FR-41 in §12.
 
 ---
 
 ## 8. Screens and navigation
 
-Responsive layout: a top bar with the household name and the as-of date picker. Navigation is a **side menu on wide screens (≥ 900 px)** and a **bottom tab bar plus "More" menu on phones**.
+Responsive layout: a top bar with the household name (updated as soon as it is saved in Settings) and the as-of date picker. Navigation is a **side menu on wide screens (≥ 900 px)** and a **bottom tab bar plus "More" menu on phones**.
 
 | Screen | Main contents |
 |---|---|
@@ -653,7 +653,7 @@ All money in requests and responses is in **paise (integers)**. The UI converts.
 | `GET/POST/PUT/DELETE /goals[/:id]` | Goals |
 | `GET /allocations?asOf=` · `PUT /allocations/:assetKind/:assetId` | Body `{effectiveFrom, splits:[{goalId,pct}]}`; replaces the splits in force |
 | `PUT /allocations/bulk` | Body `{effectiveFrom, assets:[{kind,id}], splits:[{goalId,pct}]}`; same split on every asset, in one transaction |
-| `.../sips`, `.../insurance`, `.../commitments` | Create, read, update, delete |
+| `.../sips`, `.../insurance`, `.../commitments` | Create, read, update, delete. The SIP list adds `debit_account_label` (the debit account's full label, owner included, "(inactive)" if closed, null if none); the SIP screen shows it instead of an Owner column |
 | `GET /commitments/summary` | Annual commitments split into recurring commitments and insurance premiums (`commitments_paise`, `premiums_paise`, counts, `total_paise`, `monthly_sinking_fund_paise`), plus what is saved: `saved_paise`, `saved_accounts` (active Annual Commitments accounts with label and balance) and `goal_funded_pct`. Optional `asOf`. Premiums come only from the Insurance tab, so a policy must not also be entered as a commitment |
 | `GET /dashboard?asOf=YYYY-MM-DD` | All §6.4 metrics, goal metrics and alerts (live) |
 | `GET /snapshots` · `GET /snapshots/months` · `GET /snapshots/:id` · `POST /snapshots/:id/refresh?confirm=1` · `POST /snapshots/fill-missing` · `DELETE /snapshots/:id?confirm=1` | Monthly snapshots. Delete refuses the open month |

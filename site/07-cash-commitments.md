@@ -26,10 +26,13 @@ Click **Add SIP**.
 | **Amount per instalment** | The amount of each debit, for example ₹1,000 a week |
 | **Debit day** | Day of the month for monthly SIPs, or the weekday for weekly ones |
 | **Goal** | Which goal the SIP is for. This feeds the goal's **Current SIP** |
-| **Holding** and **Debit bank account** | Optional links, for your reference |
+| **Debit bank account** | The account the money leaves from. The SIP list shows it in full, for example "Self - Sample Bank - Salary - Salary - ••1111", so you can see whose account pays |
+| **Holding** | Optional link to the investment the SIP buys |
 | **Annual step-up %** | If you raise the SIP every year |
 
 A weekly SIP counts as a monthly amount everywhere else: **weekly amount × 52 ÷ 12**. For example, ₹1,000 a week counts as ₹4,333 a month.
+
+The SIP list shows each SIP's **debit account**, which includes the owner's name. A SIP without a debit account shows **Not set**, with the SIP owner in brackets.
 
 ![The list of SIPs](images/commitments-sips.png)
 

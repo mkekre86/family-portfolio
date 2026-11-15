@@ -233,8 +233,16 @@ export function goalsRouter(ctx) {
 export function sipsRouter(ctx) {
   return crudRouter(ctx, {
     table: 'sip',
-    list: (db) => db.prepare(`SELECT s.*, m.name AS owner_name, g.name AS goal_name
-      FROM sip s JOIN member m ON m.id = s.owner_member_id LEFT JOIN goal g ON g.id = s.goal_id ORDER BY m.id, s.id`).all(),
+    // The debit account is shown by its full label (owner included), so the list needs no separate owner column.
+    list: (db) => db.prepare(`SELECT s.*, m.name AS owner_name, g.name AS goal_name,
+        b.bank_name, b.account_type, b.purpose, b.account_last4, b.is_active AS debit_is_active, bm.name AS debit_owner_name
+      FROM sip s JOIN member m ON m.id = s.owner_member_id LEFT JOIN goal g ON g.id = s.goal_id
+      LEFT JOIN bank_account b ON b.id = s.debit_bank_account_id LEFT JOIN member bm ON bm.id = b.owner_member_id
+      ORDER BY m.id, s.id`).all()
+      .map(({ bank_name, account_type, purpose, account_last4, debit_owner_name, debit_is_active, ...r }) => ({ ...r,
+        debit_account_label: r.debit_bank_account_id
+          ? bankLabel({ owner_name: debit_owner_name, bank_name, account_type, purpose, account_last4 }) + (debit_is_active ? '' : ' (inactive)')
+          : null })),
     fields: {
       owner_member_id: member({ required: true }),
       scheme_name: { type: 'text', required: true, max: 160 },

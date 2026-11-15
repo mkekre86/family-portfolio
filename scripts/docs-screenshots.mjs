@@ -145,6 +145,10 @@ async function main() {
   console.log('Demo household');
   await go(`${demo}/#/dashboard`, 'Goals');
   await shot('dashboard');
+  // A tile's explanation, as it appears on hover or tap.
+  await js(`[...document.querySelectorAll('.tile')].find((t) => t.querySelector('.k').textContent === 'Unallocated').focus();`);
+  await shot('dashboard-tip');
+  await js('document.activeElement.blur();');
   // The goals table has 12 columns, so this shot uses a wider window to show all of them.
   await size({ width: 1720, height: 640 });
   await js(`document.head.append(Object.assign(document.createElement('style'), { id: 'wide', textContent: '.content { max-width: none !important; }' }));`);
@@ -183,14 +187,14 @@ async function main() {
   await waitFor(`__byText('Add Liability')`);
   await shot('accounts-liabilities');
 
-  await go(`${demo}/#/goals`, 'Retirement helper');
+  await go(`${demo}/#/goals`, 'Calculate retirement corpus');
   await shot('goals');
   await js(`__click('Add goal');`);
   await waitFor('__dialog()');
   await js(`__set('name', 'Car upgrade'); __set('target_year', '2030');`);
   await shot('goals-add');
   await closeDialog();
-  await js(`__click('Retirement helper');`);
+  await js(`__click('Calculate retirement corpus');`);
   await waitFor('__dialog()');
   await js(`const inputs = __dialog().querySelectorAll('input'); [['60000', 0], ['22', 1]].forEach(([v, i]) => { inputs[i].value = v; inputs[i].dispatchEvent(new Event('input', { bubbles: true })); }); document.activeElement.blur();`);
   await shot('goals-retirement-helper');

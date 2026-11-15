@@ -13,6 +13,10 @@ The Dashboard is your one-screen summary. Use the **Month** box at the top right
 
 ## The tiles
 
+**Not sure what a tile means?** Point at it with the mouse, or tap it on a phone, and a one-line explanation appears. Tiles and column names with a dotted underline have one.
+
+![A tile's explanation on hover](images/dashboard-tip.png)
+
 | Tile | What it shows |
 |---|---|
 | **Net worth** | Everything owned minus everything owed |
@@ -39,6 +43,8 @@ The app tells you what needs attention, so you don't have to go looking:
 - an Annual Commitments account that isn't allocated to the Annual Commitments goal
 
 ## The goals table
+
+Point at, or tap, any column name for a one-line explanation of it.
 
 ![The goals table on the Dashboard](images/dashboard-goals.png)
 

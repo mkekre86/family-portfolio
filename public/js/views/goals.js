@@ -22,7 +22,7 @@ const goalFields = (c) => [
 
 function retirementHelper() {
   formDialog({
-    title: 'Retirement corpus helper',
+    title: 'Calculate retirement corpus',
     intro: "Works out the corpus in today's rupees. You can copy the result into your Retirement goal's cost.",
     fields: [
       { name: 'monthlyExpensePaise', label: 'Monthly expense today (₹)', type: 'money', required: true },
@@ -63,7 +63,7 @@ export async function renderGoals(el) {
   });
 
   el.append(h('h1', {}, 'Goals'),
-    h('div', { class: 'actions' }, h('button', { class: 'primary', onclick: () => edit(null) }, 'Add goal'), h('button', { onclick: retirementHelper }, 'Retirement helper'), h('button', { onclick: () => window.print() }, 'Print')),
+    h('div', { class: 'actions' }, h('button', { class: 'primary', onclick: () => edit(null) }, 'Add goal'), h('button', { onclick: retirementHelper }, 'Calculate retirement corpus'), h('button', { onclick: () => window.print() }, 'Print')),
     table(['Goal', 'Tier', 'Status', { label: 'Target year', num: true }, { label: 'Target', num: true }, { label: 'Earmarked', num: true }, { label: 'Funded', num: true }, { label: 'SIP needed', num: true }, ''],
       goals.map((g) => {
         const m = metrics.get(g.id);

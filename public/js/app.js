@@ -1,5 +1,5 @@
 // Application shell: first-run check, layout, navigation and hash router.
-import { api, fmt, h, monthEndIso, state, guard } from './lib.js';
+import { api, fmt, h, installTips, monthEndIso, state, guard } from './lib.js';
 import { renderSetup } from './views/setup.js';
 import { renderLogin } from './views/login.js';
 import { renderDashboard } from './views/dashboard.js';
@@ -99,8 +99,14 @@ function moreMenu() {
   return () => dialog.showModal();
 }
 
+// The header shows the household name; Settings announces a rename so it changes without a restart.
+const householdName = h('span', { class: 'household-name' });
+const showHouseholdName = () => { householdName.textContent = state.household?.name ?? ''; };
+window.addEventListener('household-changed', showHouseholdName);
+
 function renderShell(root) {
   navLinks = [];
+  showHouseholdName();
   const openMore = moreMenu();
   // The current month runs to today; an earlier month is shown as at its last day.
   monthPicker = h('select', { 'aria-label': 'Month', onchange: (e) => {
@@ -112,7 +118,7 @@ function renderShell(root) {
     h('nav', { class: 'side', 'aria-label': 'Main' }, h('div', { class: 'brand' }, 'Family Portfolio'), NAV.map(([id, label]) => navAnchor(id, label, 'nav-link'))),
     h('div', { class: 'main' },
       h('header', { class: 'topbar' },
-        h('div', { class: 'title' }, state.household?.name ?? '', state.demo ? h('span', { class: 'demo' }, 'Demo data') : null),
+        h('div', { class: 'title' }, householdName, state.demo ? h('span', { class: 'demo' }, 'Demo data') : null),
         h('label', {}, 'Month', monthPicker)),
       content),
     h('nav', { class: 'tabbar', 'aria-label': 'Phone' }, PHONE_TABS.map(([id, label]) => navAnchor(id, label)), h('button', { onclick: openMore }, 'More'))));
@@ -138,6 +144,7 @@ async function start() {
   await route();
 }
 
+installTips();
 window.addEventListener('hashchange', route);
 window.addEventListener('auth-required', () => renderLogin(document.getElementById('app'), start));
 start().catch((err) => {

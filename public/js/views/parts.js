@@ -1,8 +1,43 @@
 // Pieces shared by the live dashboard and the frozen snapshot view.
-import { fmt, h, statusBadge, table } from '../lib.js';
+import { fmt, h, statusBadge, table, tipProps } from '../lib.js';
+
+// One-line explanations for someone new to money terms, shown on hover, focus or tap.
+export const TILE_TIPS = {
+  'Net worth': 'Everything your family owns minus everything it owes. If this grows over time, you are getting wealthier.',
+  'Gross assets': 'All your money added up: bank balances plus investments, before taking off any loans.',
+  Liabilities: 'What you still owe on loans, such as a home, car or education loan.',
+  'Bank total': 'Money in bank accounts, including fixed and recurring deposits.',
+  Investments: 'Today\'s value of your mutual funds, shares, PF, NPS and other investments.',
+  Earmarked: 'Money you have set aside for a goal on the Allocations page.',
+  Unallocated: 'Money not set aside for any goal yet. Give every rupee a job by allocating it to a goal.',
+  'Monthly SIPs': 'What you invest automatically every month through SIPs. Weekly SIPs are counted as a monthly amount.',
+  'Annual commitments': 'Bills that come once or a few times a year, like school fees and insurance premiums, added up for a year. Below it: how much to save each month to pay them.',
+  'Saved for annual commitments': 'Money already saved for those yearly bills, in accounts whose purpose is Annual Commitments. Below it: how much of this year\'s bills it covers.',
+  'Emergency fund': 'Money kept ready for surprises like a job loss or a hospital bill, compared with your target of a few months\' expenses.',
+  'Term cover': 'The total your family would receive from term life insurance if the insured person dies.',
+  'Health cover': 'The most your health insurance policies will pay towards hospital bills, added up. Below it: when the next premium is due.',
+  'Equity share': 'How much of your money is in shares and equity funds. They tend to grow more over the long run but rise and fall more along the way.',
+  'Stale values': 'Money whose value has not been updated for over 90 days, so the figures above may be out of date. Update it on Update Values.',
+};
+
+export const GOAL_COLUMN_TIPS = {
+  Goal: 'What you are saving for. Click a goal to see its details and history.',
+  Status: 'Whether you are on track to have the money in time.',
+  'Years left': 'How many years until you need the money.',
+  'Cost today': 'What this goal would cost if you paid for it today.',
+  Target: 'What it will cost in the year you need it, after prices rise with inflation.',
+  Earmarked: 'Money already set aside for this goal.',
+  Funded: 'How much of the target you have already set aside, as a percentage.',
+  Projected: 'What the money set aside today could grow to by the target year, if you add nothing more.',
+  Gap: 'How far the projected amount falls short of the target.',
+  'SIP needed': 'How much to invest every month from now on to close the gap in time.',
+  'Current SIP': 'What you already invest every month towards this goal.',
+  Equity: 'How much of this goal\'s money is in shares and equity funds.',
+};
 
 export function tile(label, value, sub, hero) {
-  return h('div', { class: `tile${hero ? ' hero' : ''}` }, h('div', { class: 'k' }, label), h('div', { class: 'v' }, value), sub ? h('div', { class: 's' }, sub) : null);
+  return h('div', { class: `tile${hero ? ' hero' : ''}`, ...tipProps(TILE_TIPS[label]) },
+    h('div', { class: 'k' }, label), h('div', { class: 'v' }, value), sub ? h('div', { class: 's' }, sub) : null);
 }
 
 export function summaryTiles(s, extra = {}) {
@@ -27,8 +62,9 @@ export function summaryTiles(s, extra = {}) {
 
 /** FR-19: same columns as the Excel Goals sheet. */
 export function goalsTable(goals) {
-  const headers = ['Goal', 'Status', { label: 'Years left', num: true }, { label: 'Cost today', num: true }, { label: 'Target', num: true }, { label: 'Earmarked', num: true },
-    { label: 'Funded', num: true }, { label: 'Projected', num: true }, { label: 'Gap', num: true }, { label: 'SIP needed', num: true }, { label: 'Current SIP', num: true }, { label: 'Equity', num: true }];
+  const headers = [{ label: 'Goal' }, { label: 'Status' }, { label: 'Years left', num: true }, { label: 'Cost today', num: true }, { label: 'Target', num: true }, { label: 'Earmarked', num: true },
+    { label: 'Funded', num: true }, { label: 'Projected', num: true }, { label: 'Gap', num: true }, { label: 'SIP needed', num: true }, { label: 'Current SIP', num: true }, { label: 'Equity', num: true }]
+    .map((c) => ({ ...c, tip: GOAL_COLUMN_TIPS[c.label] }));
   const num = (v) => h('td', { class: 'num' }, v);
   return table(headers, goals.map((g) => h('tr', {},
     h('td', {}, h('a', { href: `#/goals/${g.goal_id}` }, g.goal_name)), h('td', {}, statusBadge(g.status)),

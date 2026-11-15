@@ -147,6 +147,19 @@ test('bank accounts carry one label everywhere they are listed', () => withApp(a
   assert.equal(alloc.assets.find((a) => a.asset_kind === 'bank_account' && a.asset_id === bank.id).name, 'HDFC Bank - Savings - Salary - ••1234');
 }));
 
+test('the SIP list names the debit account in full, owner included', () => withApp(async (app) => {
+  const self = memberId(app, 'Self');
+  const bank = await must(app.post('/bank-accounts', { owner_member_id: self, bank_name: 'Sample Bank', account_type: 'Salary', purpose: 'Salary', account_last4: '1111' }));
+  await must(app.post('/sips', { owner_member_id: self, scheme_name: 'Demo Fund', instalment_amount_paise: 100000, debit_bank_account_id: bank.id }));
+  await must(app.post('/sips', { owner_member_id: self, scheme_name: 'No Account Fund', instalment_amount_paise: 100000 }));
+  let list = await must(app.get('/sips'));
+  assert.deepEqual(list.map((r) => r.debit_account_label), ['Self - Sample Bank - Salary - Salary - ••1111', null]);
+  assert.equal(list[1].owner_name, 'Self', 'the owner is still sent for SIPs without an account');
+  await must(app.put(`/bank-accounts/${bank.id}`, { is_active: 0 }));
+  list = await must(app.get('/sips'));
+  assert.equal(list[0].debit_account_label, 'Self - Sample Bank - Salary - Salary - ••1111 (inactive)');
+}));
+
 test('weekly and stock SIPs count at their monthly equivalent', () => withApp(async (app) => {
   const goal = await addGoal(app, 'Retirement');
   const self = memberId(app, 'Self');

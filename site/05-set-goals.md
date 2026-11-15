@@ -33,11 +33,11 @@ Click **Add goal**, or **Edit** on an existing one.
 
 > **Tip:** use today's prices. If college costs ₹20 lakh today, enter ₹20,00,000. The app works out what it will cost in the target year.
 
-## Retirement helper
+## Calculate your retirement corpus
 
-Not sure how much you need for retirement? Click **Retirement helper**. Enter your monthly expenses today and the years until and during retirement. The app estimates the corpus in today's rupees, and you can copy it into your Retirement goal.
+Not sure how much you need for retirement? Click **Calculate retirement corpus**. Enter your monthly expenses today and the years until and during retirement. The app estimates the corpus in today's rupees, and you can copy it into your Retirement goal.
 
-![The retirement corpus helper](images/goals-retirement-helper.png)
+![Calculating the retirement corpus](images/goals-retirement-helper.png)
 
 ## One goal in detail
 

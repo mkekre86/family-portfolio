@@ -118,7 +118,7 @@ test('FD maturity alerts for bank accounts and holdings', () => {
 
 test('stale values and net worth', () => {
   const r = calc.computeDashboard(emptyData({
-    banks: [{ id: 1, owner_name: 'Self', purpose: 'Sinking Fund', observations: [{ as_of_date: '2026-01-01', value_paise: 500 }] }],
+    banks: [{ id: 1, owner_name: 'Self', purpose: 'Annual Commitments', observations: [{ as_of_date: '2026-01-01', value_paise: 500 }] }],
     liabilities: [{ id: 1, observations: [{ as_of_date: D, value_paise: 200 }] }],
   }), D);
   assert.equal(r.summary.net_worth_paise, 300);
@@ -147,4 +147,30 @@ test('bank label: owner - bank - type - purpose - last 4, empty parts left out',
   assert.equal(bankLabel(b, { withOwner: false }), 'HDFC Bank - Savings - Salary - ••1234');
   assert.equal(bankLabel({ ...b, account_last4: null }), 'Self - HDFC Bank - Savings - Salary');
   assert.equal(bankLabel({ ...b, account_last4: '' }), 'Self - HDFC Bank - Savings - Salary');
+});
+
+test('saved for annual commitments: the tile, the goal beside it, and the not-allocated alert', () => {
+  const obs = [{ as_of_date: D, value_paise: 120000 }];
+  const bank = (over) => ({ id: 1, owner_name: 'Self', bank_name: 'Sample Bank', account_type: 'Savings', purpose: 'Annual Commitments', account_last4: '3333', observations: obs, ...over });
+  const annualGoal = goal({ id: 7, name: 'Yearly bills', cost_mode: 'annual_commitments' });
+  const commitments = [{ is_active: 1, amount_per_payment_paise: 60000, frequency: 'Quarterly' }];
+  const run = (over) => calc.computeDashboard(emptyData({ commitments, ...over }), D);
+  const alerts = (r) => r.alerts.filter((a) => a.type === 'annual_unallocated');
+
+  // Not allocated: the tile counts the account, the goal shows 0%, and the alert names the account and the goal.
+  let r = run({ banks: [bank(), bank({ id: 2, purpose: 'Household', account_last4: '1111' })], goals: [annualGoal] });
+  assert.equal(r.summary.sinking_fund_balance_paise, 120000, 'only the Annual Commitments account counts');
+  assert.equal(r.summary.annual_commitments_goal_funded_pct, 0);
+  assert.deepEqual(alerts(r).map((a) => a.message), ['Self - Sample Bank - Savings - Annual Commitments - ••3333 holds money for annual commitments but is not allocated to the Yearly bills goal. Allocate it on the Allocations page']);
+
+  // Allocated, even partly: no alert, and the goal is funded.
+  r = run({ banks: [bank()], goals: [annualGoal], allocations: [{ asset_kind: 'bank_account', asset_id: 1, goal_id: 7, pct: 0.5, effective_from: '2026-01-01', effective_to: null }] });
+  assert.equal(alerts(r).length, 0);
+  assert.equal(r.summary.annual_commitments_goal_funded_pct, 60000 / 240000);
+
+  // Quiet when there is nothing to fix: an empty account, no such goal, or the goal no longer active.
+  assert.equal(alerts(run({ banks: [bank({ observations: [{ as_of_date: D, value_paise: 0 }] })], goals: [annualGoal] })).length, 0);
+  assert.equal(alerts(run({ banks: [bank()], goals: [goal()] })).length, 0);
+  assert.equal(alerts(run({ banks: [bank()], goals: [{ ...annualGoal, status: 'achieved' }] })).length, 0);
+  assert.equal(run({ banks: [bank()] }).summary.annual_commitments_goal_funded_pct, null);
 });

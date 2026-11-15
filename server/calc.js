@@ -53,6 +53,9 @@ export function annualCommitmentsBreakdown(commitments, policies, perYear) {
 export const annualCommitmentsTotal = (commitments, policies, perYear) =>
   annualCommitmentsBreakdown(commitments, policies, perYear).total_paise;
 
+/** Bank accounts with this purpose hold the money saved for annual commitments (the sinking fund). */
+export const ANNUAL_COMMITMENTS_PURPOSE = 'Annual Commitments';
+
 export const SIP_TYPES = ['Mutual Fund', 'Stock'];
 export const SIP_PER_YEAR = { Weekly: 52, Monthly: 12 };
 
@@ -214,8 +217,9 @@ export function computeDashboard(data, D) {
 
   const emergency = activeGoals.filter((g) => goals.find((x) => x.id === g.goal_id).cost_mode === 'emergency_months');
   const sinkingBalance = assets
-    .filter((a) => a.kind === 'bank_account' && a.row.purpose === 'Sinking Fund')
+    .filter((a) => a.kind === 'bank_account' && a.row.purpose === ANNUAL_COMMITMENTS_PURPOSE)
     .reduce((s, a) => s + a.value, 0);
+  const annualGoal = activeGoals.find((g) => goals.find((x) => x.id === g.goal_id).cost_mode === 'annual_commitments');
 
   const statusCounts = {};
   for (const g of activeGoals) statusCounts[g.status] = (statusCounts[g.status] ?? 0) + 1;
@@ -232,6 +236,7 @@ export function computeDashboard(data, D) {
     annual_commitments_paise: annualCommitments,
     monthly_sinking_fund_paise: Math.round(annualCommitments / 12),
     sinking_fund_balance_paise: sinkingBalance,
+    annual_commitments_goal_funded_pct: annualGoal ? annualGoal.funded_pct : null,
     emergency_target_paise: emergency.reduce((s, g) => s + g.inflated_target_paise, 0),
     emergency_earmarked_paise: emergency.reduce((s, g) => s + g.earmarked_paise, 0),
     term_cover_paise: coverOf((t) => t === 'Term Life'),
@@ -281,6 +286,16 @@ function computeAlerts({ data, D, year, dueSoonDays, assets, activeGoals, staleV
     const days = daysBetween(D, date);
     if (days < 0 && a.value > 0) add('matured', `Matured: ${name} matured on ${displayDate(date)}. Renew it (update the maturity date) or close it`);
     else if (days >= 0 && days <= dueSoonDays) add('maturity_due', `Maturing soon: ${name} matures on ${displayDate(date)} (${days} days)`);
+  }
+  // Money kept for annual commitments should also be allocated to that goal, or the goal reads less funded than it is.
+  const annualGoals = data.goals.filter((g) => g.cost_mode === 'annual_commitments' && g.status === 'active');
+  if (annualGoals.length) {
+    const ids = new Set(annualGoals.map((g) => g.id));
+    for (const a of assets) {
+      if (a.kind !== 'bank_account' || a.row.purpose !== ANNUAL_COMMITMENTS_PURPOSE || a.value <= 0) continue;
+      if (a.splits.some((s) => ids.has(s.goal_id))) continue;
+      add('annual_unallocated', `${bankLabel(a.row)} holds money for annual commitments but is not allocated to the ${annualGoals[0].name} goal. Allocate it on the Allocations page`);
+    }
   }
   for (const g of activeGoals) {
     if (g.drift_flag) add('equity_drift', `${g.goal_name}: equity is ${(g.equity_drift * 100).toFixed(1)} points off target, so rebalancing is due`);

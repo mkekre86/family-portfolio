@@ -37,6 +37,9 @@ That's expected. SIPs, bills and premiums in Cash Commitments are **plans**. Val
 **I paid a premium, but it still says "Overdue".**
 Edit the policy and move **Next due** to next year. Do the same for annual commitments and renewed FDs.
 
+**What's the difference between annual commitments and a sinking fund?**
+There isn't one in this app. Annual commitments are your yearly bills, and the money you save each month to pay them is called **Saved for annual commitments**. Elsewhere you may see that money called a *sinking fund*. Keep it in a bank account with the purpose **Annual Commitments** and allocate it to the Annual Commitments goal. See [How annual commitments work](07-cash-commitments.md#how-annual-commitments-work).
+
 **Can I fix a value I typed wrongly?**
 Yes. Enter the right value with the **same date** on Update Values, and it replaces the wrong one.
 
@@ -59,7 +62,8 @@ On **Changes & closures**, choose **Mark as missing** instead of confirming the 
 | **Holding** | One investment inside an account: a fund, a share or a balance |
 | **Earmarked** | Money allocated to a goal |
 | **Unallocated** | Money with no goal yet |
-| **Sinking fund** | Money set aside every month for yearly bills |
+| **Annual commitments** | Yearly bills such as school fees and premiums, and the money set aside each month to pay them |
+| **Sinking fund** | Another name for the money set aside for annual commitments |
 | **SIP** | Systematic Investment Plan: a fixed amount invested every week or month |
 | **Stale value** | A value not updated in over 90 days |
 | **Frozen month** | A past month on the Journey that's locked so history doesn't change |

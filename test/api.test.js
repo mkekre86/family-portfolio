@@ -27,7 +27,7 @@ test('AT-11 setup wizard runs once', () => withApp(async (app) => {
 test('health reports version and schema', () => withApp(async (app) => {
   const h = await must(app.get('/health'));
   assert.equal(h.status, 'ok');
-  assert.equal(h.schemaVersion, 8);
+  assert.equal(h.schemaVersion, 9);
 }));
 
 test('AT-2 units × NAV through the API, 100% earmarked', () => withApp(async (app) => {
@@ -65,7 +65,19 @@ test('AT-3 commitments summary matches the dashboard total', () => withApp(async
 test('AT-3 commitments summary with nothing entered is all zeros', () => withApp(async (app) => {
   assert.deepEqual(await must(app.get('/commitments/summary')), {
     commitments_paise: 0, commitment_count: 0, premiums_paise: 0, policy_count: 0, total_paise: 0, monthly_sinking_fund_paise: 0,
+    saved_paise: 0, saved_accounts: [], goal_funded_pct: null,
   });
+}));
+
+test('AT-3 commitments summary shows what is saved, and the purpose list says Annual Commitments', () => withApp(async (app) => {
+  const purposes = (await must(app.get('/lookups'))).filter((l) => l.category === 'bank_purpose').map((l) => l.value);
+  assert.ok(purposes.includes('Annual Commitments'));
+  assert.ok(!purposes.includes('Sinking Fund'));
+  const bank = await must(app.post('/bank-accounts', { owner_member_id: memberId(app, 'Self'), bank_name: 'Sample Bank', account_type: 'Savings', purpose: 'Annual Commitments', account_last4: '3333' }));
+  await must(app.post(`/bank-accounts/${bank.id}/balances`, { asOfDate: D, balance: 1500000 }));
+  const s = await must(app.get(`/commitments/summary?asOf=${D}`));
+  assert.equal(s.saved_paise, 1500000);
+  assert.deepEqual(s.saved_accounts, [{ id: bank.id, label: 'Self - Sample Bank - Savings - Annual Commitments - ••3333', balance_paise: 1500000 }]);
 }));
 
 test('AT-3 commitments summary leaves out employer cover and inactive rows', () => withApp(async (app) => {

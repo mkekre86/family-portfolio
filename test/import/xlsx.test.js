@@ -43,6 +43,19 @@ test('FR-28 preview then commit; EXAMPLE rows are skipped; Goal becomes 100%', a
   }
 });
 
+test('FR-28 an older workbook\'s "Sinking Fund" purpose imports as Annual Commitments', async () => {
+  const app = await startApp();
+  try {
+    const banks = [['Owner', 'Bank', 'Type', 'Last 4', 'Purpose', 'Balance', 'As Of'], ['Self', 'Bills Bank', 'Savings', '4321', 'sinking fund', 800, '2026-10-01']];
+    const c = await app.upload('/import/xlsx/commit', { file: { buffer: workbook({ 'Bank Accounts': banks }), name: 'tracker.xlsx' } });
+    assert.equal(c.status, 200, JSON.stringify(c.body));
+    assert.equal((await must(app.get('/bank-accounts')))[0].purpose, 'Annual Commitments');
+    assert.equal((await dashboard(app, '2026-11-10')).summary.sinking_fund_balance_paise, 80000);
+  } finally {
+    await app.close();
+  }
+});
+
 test('FR-29 an unknown owner is listed and blocks the import', async () => {
   const app = await startApp();
   try {

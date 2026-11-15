@@ -39,7 +39,7 @@ export async function seedDemo(db) {
     const salary = bank(self, 'Sample Bank', 'Salary', 'Salary', '1111');
     const emergency = bank(spouse, 'Example Bank', 'Fixed Deposit', 'Emergency', '2222');
     db.prepare('UPDATE bank_account SET maturity_date = ? WHERE id = ?').run(addDays(today, 20), emergency);
-    const sinking = bank(self, 'Sample Bank', 'Savings', 'Sinking Fund', '3333');
+    const sinking = bank(self, 'Sample Bank', 'Savings', 'Annual Commitments', '3333');
 
     const inv = (owner, type, provider) => insert('investment_account', { owner_member_id: owner, account_type: type, provider, nominee_registered: 1, ...ts });
     const selfMf = inv(self, 'MF - SoA', 'Demo Mutual Fund');

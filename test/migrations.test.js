@@ -1,0 +1,46 @@
+// Migrations that change existing data, checked against a database built up to the version before them.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import Database from 'better-sqlite3';
+
+const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '../server/migrations');
+const files = fs.readdirSync(dir).filter((f) => /^\d{3}_.*\.sql$/.test(f)).sort();
+const run = (db, file) => db.exec(fs.readFileSync(path.join(dir, file), 'utf8'));
+
+function databaseAt(version) {
+  const db = new Database(':memory:');
+  db.pragma('foreign_keys = OFF');
+  for (const f of files.filter((f) => Number(f.slice(0, 3)) <= version)) run(db, f);
+  const now = '2026-01-01T00:00:00Z';
+  db.prepare("INSERT INTO member (id, name, kind, created_at, updated_at) VALUES (1, 'Self', 'person', ?, ?)").run(now, now);
+  db.addBank = (purpose) => db.prepare(`INSERT INTO bank_account (owner_member_id, bank_name, account_type, purpose, created_at, updated_at)
+    VALUES (1, 'Sample Bank', 'Savings', ?, ?, ?)`).run(purpose, now, now);
+  return db;
+}
+const purposes = (db) => db.prepare("SELECT value, is_active FROM lookup WHERE category = 'bank_purpose' AND value IN ('Sinking Fund', 'Annual Commitments')").all();
+const MIGRATION = files.find((f) => f.startsWith('009_'));
+
+test('009 renames the Sinking Fund purpose to Annual Commitments, accounts included', () => {
+  const db = databaseAt(8);
+  db.addBank('Sinking Fund');
+  db.addBank('Household');
+  run(db, MIGRATION);
+  assert.deepEqual(purposes(db), [{ value: 'Annual Commitments', is_active: 1 }]);
+  assert.deepEqual(db.prepare('SELECT purpose FROM bank_account ORDER BY id').all().map((r) => r.purpose), ['Annual Commitments', 'Household']);
+  assert.ok(db.prepare("SELECT 1 FROM checklist_template WHERE label = 'Monthly transfer for annual commitments done'").get());
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM checklist_template WHERE label LIKE 'Sinking%'").get().n, 0);
+});
+
+test('009 keeps a user-added Annual Commitments purpose and an edited checklist item', () => {
+  const db = databaseAt(8);
+  db.prepare("INSERT INTO lookup (category, value, sort_order, is_active) VALUES ('bank_purpose', 'Annual Commitments', 9, 0)").run();
+  db.prepare("UPDATE checklist_template SET label = 'Moved ₹20k to the bills account' WHERE label = 'Sinking-fund transfer done'").run();
+  db.addBank('Sinking Fund');
+  run(db, MIGRATION);
+  assert.deepEqual(purposes(db), [{ value: 'Annual Commitments', is_active: 1 }]);
+  assert.equal(db.prepare('SELECT purpose FROM bank_account').get().purpose, 'Annual Commitments');
+  assert.ok(db.prepare("SELECT 1 FROM checklist_template WHERE label = 'Moved ₹20k to the bills account'").get());
+});

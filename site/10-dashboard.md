@@ -23,7 +23,7 @@ The Dashboard is your one-screen summary. Use the **Month** box at the top right
 | **Unallocated** | Money without a goal yet. Aim for zero |
 | **Monthly SIPs** | All active SIPs as a monthly amount. Weekly SIPs are converted |
 | **Annual commitments** | Yearly bills and premiums, plus the monthly amount to set aside |
-| **Sinking-fund balance** | Money in bank accounts whose purpose is Sinking Fund |
+| **Saved for annual commitments** | Money in bank accounts whose purpose is Annual Commitments, with the Annual Commitments goal's % funded below it. See [How annual commitments work](07-cash-commitments.md#how-annual-commitments-work) |
 | **Emergency fund** | How much is set aside compared with the target |
 | **Term cover** and **Health cover** | Total sum insured, plus the next premium date |
 | **Equity share** | How much of your money is in equity |
@@ -36,6 +36,7 @@ The app tells you what needs attention, so you don't have to go looking:
 - goals that have drifted from their equity target, or are close to their target year
 - values not updated for over a month
 - accounts with no nominee, or new holdings with no goal
+- an Annual Commitments account that isn't allocated to the Annual Commitments goal
 
 ## The goals table
 

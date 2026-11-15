@@ -2,11 +2,13 @@
 import express from 'express';
 import multer from 'multer';
 import XLSX from 'xlsx';
-import { valueFromUnits } from '../calc.js';
+import { ANNUAL_COMMITMENTS_PURPOSE, valueFromUnits } from '../calc.js';
 import { ApiError, audit, nowIso, todayIso } from '../http.js';
 import { createBackup } from '../services/backup.js';
 
 const RUPEE = 100;
+// Workbooks made before the rename still say "Sinking Fund" for the money kept for annual commitments.
+const purposeOf = (v) => (v == null ? 'Other' : /^\s*sinking[\s-]*fund\s*$/i.test(String(v)) ? ANNUAL_COMMITMENTS_PURPOSE : v);
 const SHEETS = ['Bank Accounts', 'Investment Accounts', 'Holdings', 'SIPs', 'Insurance', 'Annual Commitments', 'Goals'];
 const normHeader = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
 const HEADER_SCAN_ROWS = 15;
@@ -88,7 +90,7 @@ function parseWorkbook(buffer, db) {
 
   preview.banks = rowsOf('Bank Accounts').map((r) => ({
     row: r.rowNumber, owner_member_id: owner('Bank Accounts', r), bank_name: r.get('Bank', 'Bank Name'), account_type: r.get('Type', 'Account Type') ?? 'Savings',
-    account_last4: last4(r.get('Last 4', 'Account Last 4', 'A/c Last 4')), purpose: r.get('Purpose') ?? 'Other', nominee_registered: yesNo(r.get('Nominee', 'Nominee Registered')),
+    account_last4: last4(r.get('Last 4', 'Account Last 4', 'A/c Last 4')), purpose: purposeOf(r.get('Purpose')), nominee_registered: yesNo(r.get('Nominee', 'Nominee Registered')),
     balance_paise: paise(r.get('Balance', 'Balance (₹)', 'Current Balance')), as_of: isoDate(r.get('As Of', 'As Of Date')) ?? today, goal: goalOf('Bank Accounts', r), notes: r.get('Notes'),
   })).filter((b) => b.bank_name);
 

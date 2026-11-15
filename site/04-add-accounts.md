@@ -24,7 +24,7 @@ Click **Add Bank Account** and fill in:
 
 - **Owner:** whose account it is.
 - **Bank** and **Type:** for example Savings, Salary or Fixed Deposit.
-- **Purpose:** what the account is used for, such as Salary, Emergency or **Sinking Fund** (money put aside for yearly bills).
+- **Purpose:** what the account is used for, such as Salary, Emergency or **Annual Commitments**. Choose Annual Commitments for the account where you save each month for yearly bills like school fees and premiums. The app then shows that money as **Saved for annual commitments** (see [How annual commitments work](07-cash-commitments.md#how-annual-commitments-work)).
 - **Last 4 characters:** only the last 4 digits, never the full number.
 - **Maturity date:** for FDs and RDs only. The app reminds you before the deposit matures.
 - **Nominee:** whether a nominee is registered. The app warns you about accounts without one.

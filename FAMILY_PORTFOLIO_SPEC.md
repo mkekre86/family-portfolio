@@ -111,7 +111,7 @@ CREATE TABLE lookup (                              -- replaces the Excel "Lists"
 
 Lookup categories and seed values. They match the v2 workbook, and users can edit them:
 - `bank_account_type`: Salary, Savings, Current, Fixed Deposit, Recurring Deposit, Sweep-in FD
-- `bank_purpose`: Salary, Household, Sinking Fund, Emergency, Investment Transit, Other
+- `bank_purpose`: Salary, Household, Annual Commitments, Emergency, Investment Transit, Other. ("Annual Commitments" was called "Sinking Fund" before migration 009; the Excel import still accepts the old name.)
 - `inv_account_type`: Demat, MF - SoA, MF - Demat, EPF / UAN, PPF, NPS, Sukanya Samriddhi, Post Office, Bonds / RBI Retail, Other
 - `instrument`: Equity MF, Index Fund / ETF, Hybrid MF, Debt MF, Liquid / Overnight MF, Direct Equity, Gold ETF / SGB, Bonds / NCD, Fixed Deposit, RD, PPF, EPF, NPS, Sukanya Samriddhi, Physical Gold, Other
 - `asset_class`: Equity, Hybrid, Debt, Gold, Cash, Real Estate, Other. **Fixed values**: calculations depend on Equity, Hybrid and Cash, so these three cannot be deleted
@@ -385,7 +385,7 @@ CREATE TABLE decision (                            -- decision journal
 );
 ```
 **Seed checklist templates** (from the desk poster):
-- *Monthly:* All SIPs went through · Sinking-fund transfer done · Check insurance "due soon"
+- *Monthly:* All SIPs went through · Monthly transfer for annual commitments done · Check insurance "due soon"
 - *Quarterly:* Update all values · Check % funded on every goal · Give unallocated money a goal · Check this month's Journey
 - *Annual:* Step up SIPs with salary hikes · Revise goal costs (school fees) · Rebalance any goal >5% off equity target · Review term & health cover · Tax planning
 - *Event: Job change:* Transfer EPF (don't withdraw) · Confirm no gap in health cover · Update salary account / SIP debit bank
@@ -499,7 +499,7 @@ Let `Y = year(D)`.
 > **v1.1 (optional):** a "with step-up" toggle that projects SIPs growing by `annual_stepup_pct`. Off by default, so results match Excel.
 
 ### 6.4 Dashboard metrics (as of D)
-Bank total · Investments total · Liabilities total · Gross assets · **Net worth = gross assets − liabilities** · Earmarked · Unallocated · Active monthly SIPs · Annual commitments and the monthly sinking-fund amount (÷12) · Sinking-fund balance (bank accounts with purpose "Sinking Fund") · Emergency target vs earmarked · Term cover (sum of Term Life) · Health cover (sum of policy types starting "Health") · Next insurance due date (the earliest `next_due_date ≥ D`) · Counts of goals per status · Breakdowns by owner and by asset class (bank balances count as Cash).
+Bank total · Investments total · Liabilities total · Gross assets · **Net worth = gross assets − liabilities** · Earmarked · Unallocated · Active monthly SIPs · Annual commitments and the monthly sinking-fund amount (÷12) · Saved for annual commitments (`sinking_fund_balance_paise`: bank accounts with purpose "Annual Commitments"), shown with the % funded of the first active goal in `annual_commitments` mode (`annual_commitments_goal_funded_pct`, null if none) · Emergency target vs earmarked · Term cover (sum of Term Life) · Health cover (sum of policy types starting "Health") · Next insurance due date (the earliest `next_due_date ≥ D`) · Counts of goals per status · Breakdowns by owner and by asset class (bank balances count as Cash).
 
 ### 6.5 Alerts (computed on load)
 - Insurance due within `due_soon_days` (45), or overdue
@@ -510,6 +510,7 @@ Bank total · Investments total · Liabilities total · Gross assets · **Net wo
 - Stale values present
 - Nominee missing on any bank or investment account
 - A bank account or active holding matures within `due_soon_days` ("Maturing soon"), or has matured and still holds a value ("Matured: renew it or close it"). The date never rolls forward by itself
+- A bank account with purpose "Annual Commitments" holds a value but has no allocation to any active goal in `annual_commitments` mode (only when such a goal exists): "… holds money for annual commitments but is not allocated to the {goal} goal"
 
 ---
 
@@ -653,7 +654,7 @@ All money in requests and responses is in **paise (integers)**. The UI converts.
 | `GET /allocations?asOf=` · `PUT /allocations/:assetKind/:assetId` | Body `{effectiveFrom, splits:[{goalId,pct}]}`; replaces the splits in force |
 | `PUT /allocations/bulk` | Body `{effectiveFrom, assets:[{kind,id}], splits:[{goalId,pct}]}`; same split on every asset, in one transaction |
 | `.../sips`, `.../insurance`, `.../commitments` | Create, read, update, delete |
-| `GET /commitments/summary` | Annual commitments split into recurring commitments and insurance premiums (`commitments_paise`, `premiums_paise`, counts, `total_paise`, `monthly_sinking_fund_paise`). Premiums come only from the Insurance tab, so a policy must not also be entered as a commitment |
+| `GET /commitments/summary` | Annual commitments split into recurring commitments and insurance premiums (`commitments_paise`, `premiums_paise`, counts, `total_paise`, `monthly_sinking_fund_paise`), plus what is saved: `saved_paise`, `saved_accounts` (active Annual Commitments accounts with label and balance) and `goal_funded_pct`. Optional `asOf`. Premiums come only from the Insurance tab, so a policy must not also be entered as a commitment |
 | `GET /dashboard?asOf=YYYY-MM-DD` | All §6.4 metrics, goal metrics and alerts (live) |
 | `GET /snapshots` · `GET /snapshots/months` · `GET /snapshots/:id` · `POST /snapshots/:id/refresh?confirm=1` · `POST /snapshots/fill-missing` · `DELETE /snapshots/:id?confirm=1` | Monthly snapshots. Delete refuses the open month |
 | `GET /journey` | Monthly series built from snapshots for the charts, with each month's status and any missing months |

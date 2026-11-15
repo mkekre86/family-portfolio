@@ -41,15 +41,30 @@ These are big regular payments that aren't monthly: school fees, society mainten
 
 ![The list of annual commitments](images/commitments-annual.png)
 
-The app adds these up, together with the premiums from the Insurance tab, into **Annual commitments** and suggests a monthly **sinking fund**: the amount to set aside each month so the bills never surprise you. The starter goal "Annual Commitments" uses this total as its cost.
+The app adds these up, together with the premiums from the Insurance tab, into the **Annual total**, and works out how much to **set aside each month** so the bills never surprise you. Below that it shows how much is **saved so far**.
 
 > **After you pay one, change its Next due date** to the next time it's due. The app doesn't move dates forward by itself.
+
+### How annual commitments work
+
+"Annual commitments" is the name for your yearly bills **and** for the money you save to pay them. (Finance books call that money a *sinking fund*.) It fits together in five steps:
+
+| Step | Where | Demo example |
+|---|---|---|
+| 1. List the yearly bills | Here, and on the Insurance tab | School fees ₹60,000 a quarter, society ₹36,000 a year, premiums ₹50,000 a year |
+| 2. See the yearly total | The summary above the list | ₹3,26,000 a year |
+| 3. Set aside the monthly amount | Your bank, by standing instruction | ₹27,167 a month |
+| 4. Keep it in one account with purpose **Annual Commitments** | [Accounts](04-add-accounts.md) | Sample Bank ••3333 |
+| 5. Allocate that account to the **Annual Commitments** goal | [Allocations](06-allocate-money.md) | 100% to Annual Commitments |
+
+The starter goal **Annual Commitments** takes the yearly total as its cost, so after step 5 the goal shows how much of this year's bills you've already saved for. If you skip step 5, the Dashboard reminds you with an alert.
+
 
 ## Insurance
 
 Record each policy's type, insurer, **sum insured**, **annual premium** and **next due** date. Tick **Employer-provided cover** for policies your employer pays for. These count towards your cover, but not towards your costs.
 
-Every other active policy's **annual premium** is added to your annual commitments and to the sinking fund. If you pay a premium monthly or quarterly, enter the total for the year.
+Every other active policy's **annual premium** is added to your annual commitments and to the amount to set aside each month. If you pay a premium monthly or quarterly, enter the total for the year.
 
 ![The list of insurance policies](images/commitments-insurance.png)
 

@@ -587,7 +587,7 @@ Responsive layout: a top bar with the household name (updated as soon as it is s
 
 | Screen | Main contents |
 |---|---|
-| Dashboard | Metric tiles, alerts, goals table, owner and asset-class breakdowns, "Update values" |
+| Dashboard | Metric tiles, alerts, goals table, owner and asset-class breakdowns, Print. (Update Values is reached from the menu.) |
 | Update Values | Bulk grid (FR-7 to FR-10) |
 | Goals | List with metrics; add/edit form; goal detail with its history chart and the assets earmarked to it |
 | Allocations | FR-11 to FR-13 |

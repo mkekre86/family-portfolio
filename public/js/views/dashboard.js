@@ -11,7 +11,6 @@ export async function renderDashboard(el) {
   el.append(
     h('h1', {}, `Dashboard, as of ${fmt.date(d.asOf)}`),
     h('div', { class: 'actions' },
-      h('a', { class: 'btn primary', href: '#/update' }, 'Update values'),
       h('button', { onclick: () => window.print() }, 'Print'),
       h('span', { class: 'muted' }, valuesText)),
     summaryTiles(d.summary, { sinkingMonthly: d.summary.monthly_sinking_fund_paise, sinkingBalance: d.summary.sinking_fund_balance_paise, annualFunded: d.summary.annual_commitments_goal_funded_pct, nextDue: d.summary.next_insurance_due }),

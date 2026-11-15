@@ -9,7 +9,7 @@ nav_order: 9
 
 Values are what each account is worth on a given date: a bank balance, a fund's units and NAV, an EPF balance, a loan's outstanding amount. You enter them on one screen, all at once.
 
-Open **Update Values** in the left menu, or click **Update values** on the Dashboard.
+Open **Update Values** in the left menu, or tap **Update** in the bar at the bottom on a phone.
 
 ![The Update Values page](images/update-values.png)
 

@@ -145,8 +145,14 @@ async function main() {
   console.log('Demo household');
   await go(`${demo}/#/dashboard`, 'Goals');
   await shot('dashboard');
-  await js(`window.scrollTo(0, [...document.querySelectorAll('h2')].find((x) => x.textContent === 'Goals').offsetTop - 20);`);
+  // The goals table has 12 columns, so this shot uses a wider window to show all of them.
+  await size({ width: 1720, height: 640 });
+  await js(`document.head.append(Object.assign(document.createElement('style'), { id: 'wide', textContent: '.content { max-width: none !important; }' }));`);
+  await sleep(300);
+  await js(`window.scrollTo(0, [...document.querySelectorAll('h2')].find((x) => x.textContent === 'Goals').offsetTop - 80);`);
   await shot('dashboard-goals');
+  await js(`document.getElementById('wide').remove();`);
+  await size(DESKTOP);
   await js('window.scrollTo(0, 0);');
 
   await go(`${demo}/#/settings`, 'Household');

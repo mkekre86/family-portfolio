@@ -476,7 +476,7 @@ All calculations run for a given **as-of date D** (default today) and use observ
 Let `Y = year(D)`.
 - `cost_today`:
   - `manual` → `cost_today_paise`
-  - `annual_commitments` → Σ over active commitments of `amount × per_year(frequency)` + Σ of `annual_premium` over active, non-employer policies
+  - `annual_commitments` → Σ over active commitments of `amount × per_year(frequency)` + Σ of `annual_premium` over active, non-employer policies. A `One-time` commitment counts only when its `next_due_date` is within the 365 days from D (or it has no date); once that date has passed it is left out and the alert below asks to mark it inactive
   - `emergency_months` → `monthly_essential_expense × setting.emergency_months`
 - `years_left` = 0 if `target_year` is NULL, else `max(0, target_year − Y)`
 - `inflated_target` = `cost_today × (1 + inflation_rate)^years_left`
@@ -496,10 +496,18 @@ Let `Y = year(D)`.
   5. otherwise → **SIP shortfall**
 - `equity_drift` = `actual_equity_pct − target_equity_pct`. Flag it when `|drift| > 0.05` (this is the rebalancing rule).
 
+### 6.3a The Annual Commitments goal (`cost_mode = annual_commitments`)
+Annual commitments are a revolving fund that fills monthly and empties at each payment, so the lump-sum formulas above do not apply. For each active commitment and each active, non-employer policy with a premium:
+- `cycle` = `365 / per_year(frequency)` days; a premium or a `One-time` commitment uses 365
+- `days_to_due` = `next_due_date − D`
+- `should_have` = `amount` if `days_to_due < 0` · 0 if `days_to_due ≥ cycle` · `amount / 2` if there is no `next_due_date` · otherwise `amount × (cycle − days_to_due) / cycle`
+
+Then, for this goal only: `years_left` = 0 · `inflated_target` = Σ `should_have` ("should have saved by now") · `projected` = `earmarked` · `gap` = `max(0, inflated_target − earmarked)` · `funded_pct` = `earmarked / inflated_target` (1 if that is 0 and `cost_today > 0`) · `sip_needed` = `cost_today / 12` (the monthly set-aside) · `status` = **Set target** if `cost_today = 0`, **On track** if `earmarked ≥ inflated_target`, else **Shortfall – top up now**. `cost_today` is unchanged. Snapshots frozen before this rule keep their old figures.
+
 > **v1.1 (optional):** a "with step-up" toggle that projects SIPs growing by `annual_stepup_pct`. Off by default, so results match Excel.
 
 ### 6.4 Dashboard metrics (as of D)
-Bank total · Investments total · Liabilities total · Gross assets · **Net worth = gross assets − liabilities** · Earmarked · Unallocated · Active monthly SIPs · Annual commitments and the monthly sinking-fund amount (÷12) · Saved for annual commitments (`sinking_fund_balance_paise`: bank accounts with purpose "Annual Commitments"), shown with the % funded of the first active goal in `annual_commitments` mode (`annual_commitments_goal_funded_pct`, null if none) · Emergency target vs earmarked · Term cover (sum of Term Life) · Health cover (sum of policy types starting "Health") · Next insurance due date (the earliest `next_due_date ≥ D`) · Counts of goals per status · Breakdowns by owner and by asset class (bank balances count as Cash).
+Bank total · Investments total · Liabilities total · Gross assets · **Net worth = gross assets − liabilities** · Earmarked · Unallocated · Active monthly SIPs · Annual commitments and the monthly sinking-fund amount (÷12) · Saved for annual commitments (`sinking_fund_balance_paise`: bank accounts with purpose "Annual Commitments"), shown against Σ `should_have` from §6.3a (`annual_commitments_should_have_paise`); `annual_commitments_goal_funded_pct` is the first active `annual_commitments` goal's `funded_pct` (null if none) · Emergency target vs earmarked · Term cover (sum of Term Life) · Health cover (sum of policy types starting "Health") · Next insurance due date (the earliest `next_due_date ≥ D`) · Counts of goals per status · Breakdowns by owner and by asset class (bank balances count as Cash).
 
 ### 6.5 Alerts (computed on load)
 - Insurance due within `due_soon_days` (45), or overdue
@@ -510,6 +518,8 @@ Bank total · Investments total · Liabilities total · Gross assets · **Net wo
 - Stale values present
 - Nominee missing on any bank or investment account
 - A bank account or active holding matures within `due_soon_days` ("Maturing soon"), or has matured and still holds a value ("Matured: renew it or close it"). The date never rolls forward by itself
+- Annual commitments due within `due_soon_days` (overdue included), taken in date order, exceed the money saved for them (the Annual Commitments goal's earmarked value, or the Annual Commitments accounts if there is no such goal) plus the monthly set-aside still to come before each due date (`cost_today / 12 × days_to_due / (365/12)`): "Annual commitments: ₹X due by {date}, but only ₹Y is saved and the monthly set-aside will not cover the rest in time"
+- A `One-time` commitment's `next_due_date` has passed and it is still active: "… was a one-time payment due on {date}. If it is paid, mark it inactive"
 - A bank account with purpose "Annual Commitments" holds a value but has no allocation to any active goal in `annual_commitments` mode (only when such a goal exists): "… holds money for annual commitments but is not allocated to the {goal} goal"
 
 ---
@@ -1012,7 +1022,7 @@ Use a fixed date of **D = 2026-11-10** in tests.
 |---|---|---|
 | AT-1 | Goal "Car Replacement": cost ₹12,00,000, target 2031, inflation 6%, return 8%, earmarked 0, no SIP | years_left 5 · inflated ₹16,05,871 · SIP needed ₹21,855/month (±₹1) · status "SIP shortfall" |
 | AT-2 | Holding: 1,250.5 units × NAV 245.30, allocated 100% to Retirement | value ₹3,06,747.65 · Retirement earmarked = the same |
-| AT-3 | Commitment ₹60,000 quarterly + a non-employer policy premium ₹30,000; Annual Commitments goal in `annual_commitments` mode | cost_today ₹2,70,000 · monthly sinking fund ₹22,500 |
+| AT-3 | Commitment ₹60,000 quarterly + a non-employer policy premium ₹30,000; Annual Commitments goal in `annual_commitments` mode | cost_today ₹2,70,000 · monthly sinking fund ₹22,500 · with no due dates, should-have-saved ₹1,35,000 (half of each) and sip_needed ₹22,500 |
 | AT-4 | Allocate one holding 60% to A and 50% to B on the same date | 409 rejected |
 | AT-5 | Change an allocation on 01-Dec-2026 | old row ends 30-Nov-2026; dashboard as of 15-Nov uses the old split, as of 15-Dec the new one |
 | AT-6 | Let a month end, then change the goal's inflation | the frozen month's values are unchanged; the open month and the live dashboard change |

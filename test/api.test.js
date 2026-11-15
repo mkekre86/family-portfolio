@@ -58,6 +58,8 @@ test('AT-3 commitments summary matches the dashboard total', () => withApp(async
   const s = await must(app.get('/commitments/summary'));
   assert.equal(s.premiums_paise, 3000000);
   assert.equal(s.policy_count, 1);
+  assert.equal(s.missing_due_dates, 2, 'neither item has a due date');
+  assert.equal(s.should_have_paise, (6000000 + 3000000) / 2, 'so half of each is assumed');
   assert.equal(s.total_paise, (await dashboard(app, D)).summary.annual_commitments_paise);
   assert.equal((await must(app.get('/commitments'))).length, 1, 'the list route still works beside /summary');
 }));
@@ -65,7 +67,7 @@ test('AT-3 commitments summary matches the dashboard total', () => withApp(async
 test('AT-3 commitments summary with nothing entered is all zeros', () => withApp(async (app) => {
   assert.deepEqual(await must(app.get('/commitments/summary')), {
     commitments_paise: 0, commitment_count: 0, premiums_paise: 0, policy_count: 0, total_paise: 0, monthly_sinking_fund_paise: 0,
-    saved_paise: 0, saved_accounts: [], goal_funded_pct: null,
+    saved_paise: 0, saved_accounts: [], goal_funded_pct: null, should_have_paise: 0, missing_due_dates: 0, due_next_90_paise: 0,
   });
 }));
 

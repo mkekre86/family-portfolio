@@ -12,7 +12,7 @@ export const TILE_TIPS = {
   Unallocated: 'Money not set aside for any goal yet. Give every rupee a job by allocating it to a goal.',
   'Monthly SIPs': 'What you invest automatically every month through SIPs. Weekly SIPs are counted as a monthly amount.',
   'Annual commitments': 'Bills that come once or a few times a year, like school fees and insurance premiums, added up for a year. Below it: how much to save each month to pay them.',
-  'Saved for annual commitments': 'Money already saved for those yearly bills, in accounts whose purpose is Annual Commitments. Below it: how much of this year\'s bills it covers.',
+  'Saved for annual commitments': 'Money saved for those yearly bills, in accounts whose purpose is Annual Commitments. Below it: whether that covers what each bill should have built up by today.',
   'Emergency fund': 'Money kept ready for surprises like a job loss or a hospital bill, compared with your target of a few months\' expenses.',
   'Term cover': 'The total your family would receive from term life insurance if the insured person dies.',
   'Health cover': 'The most your health insurance policies will pay towards hospital bills, added up. Below it: when the next premium is due.',
@@ -35,6 +35,14 @@ export const GOAL_COLUMN_TIPS = {
   Equity: 'How much of this goal\'s money is in shares and equity funds.',
 };
 
+// The Annual Commitments goal is a revolving fund, so four of its numbers mean something different (§6.3a).
+export const ANNUAL_ROW_TIPS = {
+  Target: 'For yearly bills: what should be saved by today, as each bill builds up evenly until its due date.',
+  Funded: 'For yearly bills: money set aside as a percentage of what should be saved by today.',
+  Gap: 'For yearly bills: how far short you are of what should be saved by today.',
+  'SIP needed': 'For yearly bills: the amount to set aside every month, which is the yearly total divided by 12.',
+};
+
 export function tile(label, value, sub, hero) {
   return h('div', { class: `tile${hero ? ' hero' : ''}`, ...tipProps(TILE_TIPS[label]) },
     h('div', { class: 'k' }, label), h('div', { class: 'v' }, value), sub ? h('div', { class: 's' }, sub) : null);
@@ -52,7 +60,8 @@ export function summaryTiles(s, extra = {}) {
     tile('Monthly SIPs', fmt.inr(s.monthly_sip_paise)),
     tile('Annual commitments', fmt.compact(s.annual_commitments_paise), extra.sinkingMonthly != null ? `${fmt.inr(extra.sinkingMonthly)} a month` : null),
     extra.sinkingBalance != null ? tile('Saved for annual commitments', fmt.compact(extra.sinkingBalance),
-      extra.annualFunded != null ? `Goal ${fmt.pct(extra.annualFunded, 0)} funded` : 'In accounts with this purpose') : null,
+      extra.sinkingBalance >= extra.annualShouldHave ? `On track: ${fmt.compact(extra.annualShouldHave)} needed by now`
+        : `${fmt.compact(extra.annualShouldHave - extra.sinkingBalance)} short of ${fmt.compact(extra.annualShouldHave)} needed by now`) : null,
     tile('Emergency fund', fmt.compact(s.emergency_earmarked_paise), `of ${fmt.compact(s.emergency_target_paise)} target`),
     tile('Term cover', fmt.compact(s.term_cover_paise)),
     tile('Health cover', fmt.compact(s.health_cover_paise), extra.nextDue ? `Next premium ${fmt.date(extra.nextDue)}` : null),
@@ -65,11 +74,15 @@ export function goalsTable(goals) {
   const headers = [{ label: 'Goal' }, { label: 'Status' }, { label: 'Years left', num: true }, { label: 'Cost today', num: true }, { label: 'Target', num: true }, { label: 'Earmarked', num: true },
     { label: 'Funded', num: true }, { label: 'Projected', num: true }, { label: 'Gap', num: true }, { label: 'SIP needed', num: true }, { label: 'Current SIP', num: true }, { label: 'Equity', num: true }]
     .map((c) => ({ ...c, tip: GOAL_COLUMN_TIPS[c.label] }));
-  const num = (v) => h('td', { class: 'num' }, v);
-  return table(headers, goals.map((g) => h('tr', {},
-    h('td', {}, h('a', { href: `#/goals/${g.goal_id}` }, g.goal_name)), h('td', {}, statusBadge(g.status)),
-    num(g.years_left), num(fmt.inr(g.cost_today_paise)), num(fmt.inr(g.inflated_target_paise)), num(fmt.inr(g.earmarked_paise)), num(fmt.pct(g.funded_pct)),
-    num(fmt.inr(g.projected_paise)), num(fmt.inr(g.gap_paise)), num(fmt.inr(g.sip_needed_paise)), num(fmt.inr(g.current_sip_paise)), num(fmt.pct(g.actual_equity_pct, 0)))));
+  return table(headers, goals.map((g) => {
+    const tips = g.cost_mode === 'annual_commitments' ? ANNUAL_ROW_TIPS : {};
+    const num = (v, column) => h('td', { class: 'num', ...tipProps(tips[column]) }, v);
+    return h('tr', {},
+      h('td', {}, h('a', { href: `#/goals/${g.goal_id}` }, g.goal_name)), h('td', {}, statusBadge(g.status)),
+      num(g.cost_mode === 'annual_commitments' ? 'Rolling' : g.years_left), num(fmt.inr(g.cost_today_paise)), num(fmt.inr(g.inflated_target_paise), 'Target'),
+      num(fmt.inr(g.earmarked_paise)), num(fmt.pct(g.funded_pct), 'Funded'), num(fmt.inr(g.projected_paise)), num(fmt.inr(g.gap_paise), 'Gap'),
+      num(fmt.inr(g.sip_needed_paise), 'SIP needed'), num(fmt.inr(g.current_sip_paise)), num(fmt.pct(g.actual_equity_pct, 0)));
+  }));
 }
 
 export function breakdown(title, rows) {

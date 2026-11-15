@@ -13,7 +13,7 @@ export async function renderDashboard(el) {
     h('div', { class: 'actions' },
       h('button', { onclick: () => window.print() }, 'Print'),
       h('span', { class: 'muted' }, valuesText)),
-    summaryTiles(d.summary, { sinkingMonthly: d.summary.monthly_sinking_fund_paise, sinkingBalance: d.summary.sinking_fund_balance_paise, annualFunded: d.summary.annual_commitments_goal_funded_pct, nextDue: d.summary.next_insurance_due }),
+    summaryTiles(d.summary, { sinkingMonthly: d.summary.monthly_sinking_fund_paise, sinkingBalance: d.summary.sinking_fund_balance_paise, annualShouldHave: d.summary.annual_commitments_should_have_paise, nextDue: d.summary.next_insurance_due }),
     d.alerts.length ? h('div', { class: 'card' }, h('h2', { style: 'margin-top:0' }, `Alerts (${d.alerts.length})`),
       h('ul', { class: 'alert-list' }, d.alerts.map((a) => h('li', {}, a.message)))) : null,
     h('h2', {}, 'Goals'),

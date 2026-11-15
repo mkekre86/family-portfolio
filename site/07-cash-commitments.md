@@ -44,7 +44,7 @@ These are big regular payments that aren't monthly: school fees, society mainten
 
 ![The list of annual commitments](images/commitments-annual.png)
 
-The app adds these up, together with the premiums from the Insurance tab, into the **Annual total**, and works out how much to **set aside each month** so the bills never surprise you. Below that it shows how much is **saved so far**.
+The app adds these up, together with the premiums from the Insurance tab, into the **Annual total**, and works out how much to **set aside each month** so the bills never surprise you. Below that it shows how much is **saved so far**, how much you **should have saved by now**, and what's **due in the next 90 days**.
 
 > **After you pay one, change its Next due date** to the next time it's due. The app doesn't move dates forward by itself.
 
@@ -59,6 +59,24 @@ The app adds these up, together with the premiums from the Insurance tab, into t
 | 3. Set aside the monthly amount | Your bank, by standing instruction | ₹27,167 a month |
 | 4. Keep it in one account with purpose **Annual Commitments** | [Accounts](04-add-accounts.md) | Sample Bank ••3333 |
 | 5. Allocate that account to the **Annual Commitments** goal | [Allocations](06-allocate-money.md) | 100% to Annual Commitments |
+
+#### You don't need the whole year's amount saved
+
+This money fills up every month and empties each time a bill is paid, so it's never meant to hold the full yearly total. Instead, the app works out what you **should have saved by now**: each bill builds up evenly from one payment to the next.
+
+**Example:** school fees of ₹60,000 are paid every quarter (about 91 days). With the next payment due in 20 days, about 71 of the 91 days have passed, so you should have about **₹46,800** saved for them.
+
+| Situation | Should have saved for that bill |
+|---|---|
+| Due date already passed | The full amount (pay it, then move its Next due date forward) |
+| Just paid, next due a full cycle away | Nothing yet |
+| No Next due date entered | Half the amount. Add the date for a better figure |
+
+The **Annual Commitments** goal compares your savings with this figure. It's **On track** when you have at least that much, even though it's less than the yearly total. Its **SIP needed** is simply the monthly set-aside.
+
+The Dashboard warns you if bills due within your due-soon window can't be paid from what's saved plus the monthly set-aside still to come before they're due.
+
+A **One-time** commitment counts only in the 12 months before it's due. After its date passes, the app reminds you to mark it inactive.
 
 The starter goal **Annual Commitments** takes the yearly total as its cost, so after step 5 the goal shows how much of this year's bills you've already saved for. If you skip step 5, the Dashboard reminds you with an alert.
 

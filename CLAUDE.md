@@ -50,6 +50,7 @@ Upload → `pipeline.js` (validate, hash) → `worker.js` (pdf.js extraction plu
 
 - Ask before adding a dependency (runtime limit is 6, currently 5), changing the money unit, or changing a §6 formula.
 - `npm test` must pass before moving on. Add tests with each change, named after the requirement ID where there is one.
+- Every change a user could see, or that changes behaviour, also updates the user guide (`site/`), its screenshots, the demo data (`server/services/demo.js`) and the spec, in the same commit. Follow the `update-docs-and-demo` skill (`.claude/skills/update-docs-and-demo/SKILL.md`) before calling the work done.
 - Keep each screen module under about 400 lines.
 - Test fixtures are synthetic. Real statements go only in `test/private/`.
 

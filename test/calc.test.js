@@ -277,3 +277,24 @@ test('an alert asks for a goal when annual commitments have none', () => {
   assert.deepEqual(alerts({ commitments: [], goals: [] }), [], 'quiet with no commitments');
   assert.deepEqual(alerts({ commitments: [{ ...commitments[0], is_active: 0 }] }), [], 'quiet when every commitment is inactive');
 });
+
+test('FR-18 goal horizon comes from the goal type and years left', () => {
+  const at = (over) => calc.goalHorizon({ cost_mode: 'manual', target_year: null, ...over }, 2026);
+  assert.equal(at({ cost_mode: 'emergency_months' }).label, 'Safety');
+  assert.equal(at({ cost_mode: 'annual_commitments', target_year: 2040 }).label, 'Yearly bills');
+  assert.equal(at({}).key, 'short'); // rolling goal with no year
+  assert.equal(at({ target_year: 2020 }).years_left, 0); // past year counts as now
+  assert.equal(at({ target_year: 2029 }).key, 'short'); // 3 years
+  assert.equal(at({ target_year: 2030 }).key, 'medium'); // 4 years
+  assert.equal(at({ target_year: 2033 }).key, 'medium'); // 7 years
+  assert.equal(at({ target_year: 2034 }).key, 'long'); // 8 years
+  const long = at({ target_year: 2046 });
+  assert.deepEqual([long.years_left, long.suggested_equity_pct, long.suggested_return], [20, 0.6, 0.11]);
+});
+
+test('FR-18 goal metrics carry the horizon, and the snapshot tier matches it', () => {
+  const m = calc.goalMetrics(goal({ cost_today_paise: 100000, target_year: 2030 }),
+    { earmarked: 0, equityEarmarked: 0, currentSip: 0, costToday: 100000, year: 2026 });
+  assert.equal(m.horizon, 'Medium term');
+  assert.equal(m.tier, 'Medium term');
+});

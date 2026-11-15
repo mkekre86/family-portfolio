@@ -110,6 +110,8 @@ input[type=checkbox] { width: 22px; height: 22px; min-height: 22px; flex: none; 
 .field .hint { font-size: .8rem; color: var(--muted); margin-top: .2rem; }
 .field .hint.warn { color: var(--warn); }
 .field .hint.warn:empty { display: none; }
+.field .hint.note { color: var(--accent, inherit); }
+.field .hint.note:empty { display: none; }
 .field .error { font-size: .85rem; color: var(--bad); margin-top: .2rem; }
 .field input[aria-invalid="true"], .field select[aria-invalid="true"] { border-color: var(--bad); }
 dialog { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); padding: 1.25rem; width: min(680px, calc(100vw - 24px)); max-height: 90vh; }
@@ -215,3 +217,5 @@ tr.group td { background: var(--surface-2); font-weight: 600; }
   padding: .5rem .7rem; border-radius: 8px; font-size: .85rem; line-height: 1.35; font-weight: 400; box-shadow: 0 4px 14px rgb(0 0 0 / .2); pointer-events: none; }
 .tip-box[hidden] { display: none; }
 @media print { .tip-box { display: none !important; } [data-tip] .k, th[data-tip] { text-decoration: none; } }
+
+.small { font-size: .8rem; }

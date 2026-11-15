@@ -116,7 +116,7 @@ Lookup categories and seed values. They match the v2 workbook, and users can edi
 - `instrument`: Equity MF, Index Fund / ETF, Hybrid MF, Debt MF, Liquid / Overnight MF, Direct Equity, Gold ETF / SGB, Bonds / NCD, Fixed Deposit, RD, PPF, EPF, NPS, Sukanya Samriddhi, Physical Gold, Other
 - `asset_class`: Equity, Hybrid, Debt, Gold, Cash, Real Estate, Other. **Fixed values**: calculations depend on Equity, Hybrid and Cash, so these three cannot be deleted
 - `liquidity`: Same day, 1-3 days, Within a month, At maturity, Locked-in
-- `goal_tier`: Tier 0 - Safety, Tier 1 - Annual, Tier 2 - Medium term, Tier 3 - Long term
+- `goal_tier`: no longer offered (migration 010 sets it inactive; the rows stay because old snapshots name them). A goal's horizon is worked out instead, see §6.3b
 - `goal_priority`: Must-have, Important, Nice-to-have
 - `policy_type`: Term Life, Health - Family Floater, Health - Individual, Health - Super Top-up, Personal Accident, Critical Illness, Vehicle, Home, Other
 - `commitment_category`: School Fees, School Transport / Books, Subscriptions, Property Tax / Society, Vehicle, Festivals / Gifts, Other
@@ -226,7 +226,7 @@ CREATE TABLE holding_valuation (
 CREATE TABLE goal (
   id INTEGER PRIMARY KEY,
   name TEXT NOT NULL UNIQUE,
-  tier TEXT NOT NULL,                              -- lookup goal_tier
+  tier TEXT NOT NULL,                              -- the horizon label (§6.3b), set by the server on every save
   priority TEXT NOT NULL,                          -- lookup goal_priority
   for_member_id INTEGER REFERENCES member(id),
   cost_mode TEXT NOT NULL DEFAULT 'manual'
@@ -504,6 +504,21 @@ Annual commitments are a revolving fund that fills monthly and empties at each p
 
 Then, for this goal only: `years_left` = 0 · `inflated_target` = Σ `should_have` ("should have saved by now") · `projected` = `earmarked` · `gap` = `max(0, inflated_target − earmarked)` · `funded_pct` = `earmarked / inflated_target` (1 if that is 0 and `cost_today > 0`) · `sip_needed` = `cost_today / 12` (the monthly set-aside) · `status` = **Set target** if `cost_today = 0`, **On track** if `earmarked ≥ inflated_target`, else **Shortfall – top up now**. `cost_today` is unchanged. Snapshots frozen before this rule keep their old figures.
 
+### 6.3b Goal horizon (replaces the hand-picked tier)
+The horizon says how far away a goal is. It is worked out, never chosen, by `goalHorizon(goal, Y)` in `calc.js`:
+
+| Goal | Horizon | Suggested equity | Suggested return |
+|---|---|---|---|
+| `cost_mode = emergency_months` | Safety | 0% | 6% |
+| `cost_mode = annual_commitments` | Yearly bills | 0% | 6% |
+| `years_left ≤ 3` (`GLIDE_PATH_YEARS`), or no target year | Short term | 10% | 7% |
+| `years_left` 4 to 7 | Medium term | 40% | 9% |
+| `years_left ≥ 8` | Long term | 60% | 11% |
+
+- The horizon moves as years pass: a goal 8 years away is Long term this year and Medium term next year. Goal metrics return it as `horizon`, and snapshots store it in their `tier` column, so a past month shows the horizon it had then.
+- The server sets `goal.tier` to the horizon label on every create and update, and on the Excel import; a `tier` sent by a client is ignored.
+- The goal form shows the horizon live under **Target year**. For a **new** goal only, it fills **Target equity %** and **Expected return %** with the suggested values until the user types their own. These are starting points, not advice; editing a goal never changes them.
+
 > **v1.1 (optional):** a "with step-up" toggle that projects SIPs growing by `annual_stepup_pct`. Off by default, so results match Excel.
 
 ### 6.4 Dashboard metrics (as of D)
@@ -565,7 +580,7 @@ Priority: **P1** = MVP, must ship · **P2** = next · **P3** = later
 
 ### 7.6 Dashboard (P1)
 - **FR-18** Shows the §6.4 metrics and §6.5 alerts as of today, with a date picker for live "as of" views. Each tile has a one-line plain-language explanation shown on hover, keyboard focus or tap (`TILE_TIPS` in `views/parts.js`).
-- **FR-19** A goals table matching the Excel Goals sheet columns, with colour-coded status (and a text label, not colour alone). Each column header has a one-line explanation shown the same way (`GOAL_COLUMN_TIPS`).
+- **FR-19** A goals table matching the Excel Goals sheet columns, with colour-coded status (and a text label, not colour alone), and the goal's horizon (§6.3b) in small text under its name. Each column header has a one-line explanation shown the same way (`GOAL_COLUMN_TIPS`).
 - **FR-20** "Values last updated {date} ({n} days ago)", and an alert when it's more than 31 days.
 
 ### 7.7 Reviews and decisions (P1)
@@ -661,7 +676,8 @@ All money in requests and responses is in **paise (integers)**. The UI converts.
 | `POST /bank-accounts/:id/balances` · `GET .../balances` | Balance observations |
 | `.../investment-accounts`, `.../holdings`, `.../liabilities` | Same pattern; `POST /holdings/:id/valuations`, `POST /holdings/:id/close` |
 | `POST /observations/bulk` | FR-8: `{asOfDate, bank:[{id,balance}], holdings:[{id,units,price,value}], liabilities:[{id,outstanding}]}`, in one transaction |
-| `GET/POST/PUT/DELETE /goals[/:id]` | Goals |
+| `GET/POST/PUT/DELETE /goals[/:id]` | Goals. `tier` is set by the server from §6.3b |
+| `GET /goals/horizon?cost_mode=&target_year=` | §6.3b for a goal being edited: `{key, label, years_left, suggested_equity_pct, suggested_return}` |
 | `GET /allocations?asOf=` · `PUT /allocations/:assetKind/:assetId` | Body `{effectiveFrom, splits:[{goalId,pct}]}`; replaces the splits in force |
 | `PUT /allocations/bulk` | Body `{effectiveFrom, assets:[{kind,id}], splits:[{goalId,pct}]}`; same split on every asset, in one transaction |
 | `.../sips`, `.../insurance`, `.../commitments` | Create, read, update, delete. The SIP list adds `debit_account_label` (the debit account's full label, owner included, "(inactive)" if closed, null if none); the SIP screen shows it instead of an Owner column |

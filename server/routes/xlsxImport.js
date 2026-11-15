@@ -2,7 +2,7 @@
 import express from 'express';
 import multer from 'multer';
 import XLSX from 'xlsx';
-import { ANNUAL_COMMITMENTS_PURPOSE, valueFromUnits } from '../calc.js';
+import { ANNUAL_COMMITMENTS_PURPOSE, goalHorizon, valueFromUnits, yearOf } from '../calc.js';
 import { ApiError, audit, nowIso, todayIso } from '../http.js';
 import { createBackup } from '../services/backup.js';
 
@@ -81,7 +81,7 @@ function parseWorkbook(buffer, db) {
   };
 
   preview.goals = rowsOf('Goals').map((r) => ({
-    name: r.get('Goal', 'Goal Name', 'Name'), tier: r.get('Tier'), priority: r.get('Priority'),
+    name: r.get('Goal', 'Goal Name', 'Name'), priority: r.get('Priority'),
     cost_today_paise: paise(r.get('Cost Today', 'Cost Today (₹)', 'Cost')), target_year: r.get('Target Year') == null ? null : Number(r.get('Target Year')),
     inflation_rate: rate(r.get('Inflation', 'Inflation %')) ?? 0.06, expected_return: rate(r.get('Expected Return', 'Return', 'Return %')) ?? 0.1,
     target_equity_pct: rate(r.get('Target Equity', 'Target Equity %')),
@@ -152,7 +152,7 @@ function commitPreview(db, preview) {
 
   for (const g of preview.goals) {
     if (db.prepare('SELECT 1 FROM goal WHERE lower(name) = lower(?)').get(g.name)) continue;
-    insertRow('goal', { ...g, tier: g.tier ?? 'Tier 3 - Long term', priority: g.priority ?? 'Important', cost_mode: 'manual', ...stamp });
+    insertRow('goal', { ...g, tier: goalHorizon({ cost_mode: 'manual', target_year: g.target_year }, yearOf(todayIso())).label, priority: g.priority ?? 'Important', cost_mode: 'manual', ...stamp });
   }
   const goalIds = new Map(db.prepare('SELECT id, name FROM goal').all().map((g) => [g.name.toLowerCase(), g.id]));
 

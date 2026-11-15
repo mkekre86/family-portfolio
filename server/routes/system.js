@@ -1,7 +1,7 @@
 // Setup wizard, settings, lookups, export/restore, retirement helper.
 import express from 'express';
 import multer from 'multer';
-import { retirementCorpus } from '../calc.js';
+import { HORIZONS, goalHorizon, retirementCorpus } from '../calc.js';
 import { getSettings, schemaVersion } from '../db.js';
 import { ApiError, audit, crudRouter, nowIso, todayIso, validateBody } from '../http.js';
 import { createBackup, listBackups } from '../services/backup.js';
@@ -62,10 +62,10 @@ export function insertStarterGoals(db, now = nowIso()) {
   const insert = db.prepare(`INSERT INTO goal (name, tier, priority, for_member_id, cost_mode, cost_today_paise, monthly_essential_expense_paise,
     target_year, inflation_rate, expected_return, target_equity_pct, sort_order, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
   const general = Number(settings.default_inflation);
-  insert.run('Emergency Fund', 'Tier 0 - Safety', 'Must-have', null, 'emergency_months', null, 0, null, general, 0.06, 0, 1, now, now);
-  insert.run('Annual Commitments', 'Tier 1 - Annual', 'Must-have', null, 'annual_commitments', null, null, null, general, 0.06, 0, 2, now, now);
-  insert.run('Child 1 Higher Education', 'Tier 3 - Long term', 'Must-have', child, 'manual', 2500000 * RUPEE, null, year + 12, Number(settings.education_inflation), 0.1, 0.6, 3, now, now);
-  insert.run('Retirement', 'Tier 3 - Long term', 'Must-have', null, 'manual', 30000000 * RUPEE, null, year + 20, general, 0.1, 0.6, 4, now, now);
+  insert.run('Emergency Fund', HORIZONS.safety.label, 'Must-have', null, 'emergency_months', null, 0, null, general, 0.06, 0, 1, now, now);
+  insert.run('Annual Commitments', HORIZONS.yearly.label, 'Must-have', null, 'annual_commitments', null, null, null, general, 0.06, 0, 2, now, now);
+  insert.run('Child 1 Higher Education', goalHorizon({ target_year: year + 12 }, year).label, 'Must-have', child, 'manual', 2500000 * RUPEE, null, year + 12, Number(settings.education_inflation), 0.1, 0.6, 3, now, now);
+  insert.run('Retirement', goalHorizon({ target_year: year + 20 }, year).label, 'Must-have', null, 'manual', 30000000 * RUPEE, null, year + 20, general, 0.1, 0.6, 4, now, now);
 }
 
 export function settingsRouter(ctx) {

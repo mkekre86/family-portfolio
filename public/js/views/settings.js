@@ -2,7 +2,7 @@
 import { api, confirmDialog, crudSection, fmt, buildForm, formDialog, guard, h, loadChoices, activeBadge, state, table, tabs, toast } from '../lib.js';
 
 
-const GROUPS = ['bank_account_type', 'bank_purpose', 'inv_account_type', 'instrument', 'asset_class', 'liquidity', 'goal_tier', 'goal_priority', 'policy_type', 'commitment_category', 'frequency', 'liability_type'];
+const GROUPS = ['bank_account_type', 'bank_purpose', 'inv_account_type', 'instrument', 'asset_class', 'liquidity', 'goal_priority', 'policy_type', 'commitment_category', 'frequency', 'liability_type'];
 
 async function household(panel) {
   const [hh, settings] = await Promise.all([api('/household'), api('/settings')]);

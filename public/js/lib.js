@@ -206,7 +206,7 @@ function controlFor(f, value) {
   }
 }
 
-/** Builds a form. Returns { el, read(), showErrors(fields) }. Field: {name,label,type,required,options,showIf,wide,hint,warnIf}. warnIf(values) returns a non-blocking note or null. */
+/** Builds a form. Returns { el, read(), showErrors(fields) }. Field: {name,label,type,required,options,showIf,wide,hint,warnIf,note,onChange}. warnIf(values) returns a non-blocking note or null. note: true adds a live note line; onChange(values, {set, note}, {initial}) runs on load and on every edit of that field. */
 export function buildForm(fields, values = {}) {
   const wraps = new Map();
   const grid = h('div', { class: 'form-grid' });
@@ -239,6 +239,7 @@ export function buildForm(fields, values = {}) {
     let wrap;
     let input;
     let warn = null;
+    let note = null;
     const error = h('div', { class: 'error', id: `e-${f.name}` });
     if (f.type === 'checkbox') {
       input = h('input', { type: 'checkbox', id: `f-${f.name}`, checked: Boolean(values?.[f.name]) });
@@ -247,14 +248,30 @@ export function buildForm(fields, values = {}) {
       input = controlFor(f, values?.[f.name] ?? f.defaultValue);
       const hint = f.hint ?? (f.name === 'notes' ? NOTES_HINT : null);
       warn = f.warnIf ? h('div', { class: 'hint warn', role: 'status' }) : null;
-      wrap = h('label', { class: `field${f.wide || f.type === 'textarea' ? ' wide' : ''}` }, h('span', { class: 'label' }, label), input, hint ? h('div', { class: 'hint' }, hint) : null, warn, error);
+      note = f.note ? h('div', { class: 'hint note', role: 'status', 'aria-live': 'polite' }) : null;
+      wrap = h('label', { class: `field${f.wide || f.type === 'textarea' ? ' wide' : ''}` }, h('span', { class: 'label' }, label), input, hint ? h('div', { class: 'hint' }, hint) : null, note, warn, error);
     }
     input.addEventListener('change', refresh);
     if (warn) input.addEventListener('input', refresh);
-    wraps.set(f.name, { wrap, input, error, warn });
+    if (f.onChange) {
+      const fire = () => f.onChange(read(), controls, { initial: false });
+      input.addEventListener('input', fire);
+      input.addEventListener('change', fire);
+    }
+    wraps.set(f.name, { wrap, input, error, warn, note });
     grid.append(wrap);
   }
+  // What an onChange handler may do: change another field's value, or set a field's note.
+  const controls = {
+    set(name, value) {
+      const { input } = wraps.get(name);
+      const f = fields.find((x) => x.name === name);
+      input.value = toInput[f.type] ? toInput[f.type](value) : (value ?? '');
+    },
+    note(name, text) { const n = wraps.get(name).note; if (n) n.textContent = text ?? ''; },
+  };
   refresh();
+  for (const f of fields) if (f.onChange) f.onChange(read(), controls, { initial: true });
 
   return {
     el: grid,

@@ -3,22 +3,47 @@ import { api, confirmDialog, fmt, formDialog, guard, h, loadChoices, state, stat
 import { rerender } from '../app.js';
 import { chartCard, lineChart, seriesColor } from './charts.js';
 
-const goalFields = (c) => [
+// The horizon comes from the server (calc.js owns the rule). For a new goal it also suggests target equity and
+// expected return, until the user types their own.
+function horizonWatcher(isNew) {
+  const touched = new Set();
+  let seq = 0;
+  const update = async (values, form) => {
+    const mine = ++seq;
+    const q = new URLSearchParams({ cost_mode: values.cost_mode ?? 'manual' });
+    if (values.target_year) q.set('target_year', values.target_year);
+    let hz;
+    try { hz = await api(`/goals/horizon?${q}`); } catch { return; }
+    if (mine !== seq) return; // a newer edit is already on its way
+    const years = hz.years_left == null ? '' : ` (${hz.years_left} year${hz.years_left === 1 ? '' : 's'} left)`;
+    form.note('target_year', `Horizon: ${hz.label}${years}`);
+    if (!isNew) return;
+    if (!touched.has('target_equity_pct')) form.set('target_equity_pct', hz.suggested_equity_pct);
+    if (!touched.has('expected_return')) form.set('expected_return', hz.suggested_return);
+    form.note('target_equity_pct', touched.size < 2 ? `Suggested for ${hz.label.toLowerCase()} goals. A common starting point, not advice for your situation.` : '');
+  };
+  const own = (name) => (values, form, { initial }) => { if (!initial) touched.add(name); };
+  return { update, own };
+}
+
+const goalFields = (c, isNew) => {
+  const hz = horizonWatcher(isNew);
+  return [
   { name: 'name', label: 'Goal name', required: true, wide: true },
-  { name: 'tier', label: 'Tier', type: 'select', required: true, options: c.lookup('goal_tier') },
   { name: 'priority', label: 'Priority', type: 'select', required: true, options: c.lookup('goal_priority') },
   { name: 'for_member_id', label: 'For member', type: 'select', numeric: true, options: c.members },
-  { name: 'cost_mode', label: 'How is the cost set?', type: 'select', required: true, defaultValue: 'manual', options: [{ value: 'manual', label: 'Enter a cost' }, { value: 'annual_commitments', label: 'From annual commitments' }, { value: 'emergency_months', label: 'Months of essential expenses' }] },
+  { name: 'cost_mode', label: 'How is the cost set?', type: 'select', required: true, defaultValue: 'manual', onChange: hz.update, options: [{ value: 'manual', label: 'Enter a cost' }, { value: 'annual_commitments', label: 'From annual commitments' }, { value: 'emergency_months', label: 'Months of essential expenses' }] },
   { name: 'cost_today_paise', label: "Cost in today's ₹", type: 'money', showIf: (v) => v.cost_mode === 'manual' },
   { name: 'monthly_essential_expense_paise', label: 'Monthly essential expense (₹)', type: 'money', showIf: (v) => v.cost_mode === 'emergency_months' },
-  { name: 'target_year', label: 'Target year', type: 'number', hint: 'Leave empty for rolling goals' },
+  { name: 'target_year', label: 'Target year', type: 'number', hint: 'Leave empty for rolling goals', note: true, onChange: hz.update },
   { name: 'inflation_rate', label: 'Inflation %', type: 'pct', defaultValue: 0.06 },
-  { name: 'expected_return', label: 'Expected return %', type: 'pct', defaultValue: 0.1 },
-  { name: 'target_equity_pct', label: 'Target equity %', type: 'pct' },
+  { name: 'expected_return', label: 'Expected return %', type: 'pct', defaultValue: 0.1, onChange: hz.own('expected_return') },
+  { name: 'target_equity_pct', label: 'Target equity %', type: 'pct', note: true, onChange: hz.own('target_equity_pct') },
   { name: 'status', label: 'Status', type: 'select', required: true, defaultValue: 'active', options: ['active', 'achieved', 'abandoned'].map((v) => ({ value: v, label: v })) },
   { name: 'sort_order', label: 'Sort order', type: 'number', defaultValue: 0 },
   { name: 'notes', label: 'Notes', type: 'textarea' },
-];
+  ];
+};
 
 function retirementHelper() {
   formDialog({
@@ -43,7 +68,7 @@ export async function renderGoals(el) {
   const metrics = new Map(dash.goals.map((g) => [g.goal_id, g]));
 
   const edit = (goal) => formDialog({
-    title: goal ? 'Edit goal' : 'Add goal', fields: goalFields(c), values: goal ?? undefined,
+    title: goal ? 'Edit goal' : 'Add goal', fields: goalFields(c, !goal), values: goal ?? undefined,
     submit: async (values) => {
       await api(goal ? `/goals/${goal.id}` : '/goals', { method: goal ? 'PUT' : 'POST', body: values });
       toast('Saved');
@@ -64,10 +89,10 @@ export async function renderGoals(el) {
 
   el.append(h('h1', {}, 'Goals'),
     h('div', { class: 'actions' }, h('button', { class: 'primary', onclick: () => edit(null) }, 'Add goal'), h('button', { onclick: retirementHelper }, 'Calculate retirement corpus'), h('button', { onclick: () => window.print() }, 'Print')),
-    table(['Goal', 'Tier', 'Status', { label: 'Target year', num: true }, { label: 'Target', num: true }, { label: 'Earmarked', num: true }, { label: 'Funded', num: true }, { label: 'SIP needed', num: true }, ''],
+    table(['Goal', { label: 'Horizon', tip: 'Worked out from the target year: short term is up to 3 years, medium term 4 to 7, long term 8 or more.' }, 'Status', { label: 'Target year', num: true }, { label: 'Target', num: true }, { label: 'Earmarked', num: true }, { label: 'Funded', num: true }, { label: 'SIP needed', num: true }, ''],
       goals.map((g) => {
         const m = metrics.get(g.id);
-        return h('tr', {}, h('td', {}, h('a', { href: `#/goals/${g.id}` }, g.name), g.status !== 'active' ? h('span', { class: 'badge', style: 'margin-left:.4rem' }, g.status) : null), h('td', {}, g.tier), h('td', {}, statusBadge(m.status)),
+        return h('tr', {}, h('td', {}, h('a', { href: `#/goals/${g.id}` }, g.name), g.status !== 'active' ? h('span', { class: 'badge', style: 'margin-left:.4rem' }, g.status) : null), h('td', { style: 'white-space:nowrap' }, m.horizon), h('td', {}, statusBadge(m.status)),
           h('td', { class: 'num' }, g.target_year ?? 'Rolling'), h('td', { class: 'num' }, fmt.inr(m.inflated_target_paise)), h('td', { class: 'num' }, fmt.inr(m.earmarked_paise)), h('td', { class: 'num' }, fmt.pct(m.funded_pct)), h('td', { class: 'num' }, fmt.inr(m.sip_needed_paise)),
           h('td', {}, h('div', { class: 'row-actions' }, h('button', { onclick: () => edit(g) }, 'Edit'), h('button', { onclick: () => remove(g) }, 'Delete'))));
       })));

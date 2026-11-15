@@ -192,6 +192,7 @@ async function main() {
   await js(`__click('Add goal');`);
   await waitFor('__dialog()');
   await js(`__set('name', 'Car upgrade'); __set('target_year', '2030');`);
+  await waitFor(`/Horizon: Medium/.test(__dialog().textContent)`, 'the goal horizon note');
   await shot('goals-add');
   await closeDialog();
   await js(`__click('Calculate retirement corpus');`);

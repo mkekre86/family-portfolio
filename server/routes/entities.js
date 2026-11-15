@@ -1,9 +1,9 @@
 // Field definitions and CRUD routers for the record-keeping tables (FR-3 to FR-6).
 import express from 'express';
-import { ApiError, asOfParam, crudRouter, latestFirst, requireDate, requireInt } from '../http.js';
+import { ApiError, asOfParam, crudRouter, latestFirst, requireDate, requireInt, todayIso } from '../http.js';
 import { closeHolding, saveBankBalance, saveLiabilityBalance, saveValuation } from '../services/observations.js';
 import { bankLabel } from '../labels.js';
-import { ANNUAL_COMMITMENTS_PURPOSE, SIP_PER_YEAR, SIP_TYPES, annualCommitmentsAccrual, annualCommitmentsBreakdown, sipMonthlyEquivalent } from '../calc.js';
+import { ANNUAL_COMMITMENTS_PURPOSE, SIP_PER_YEAR, SIP_TYPES, annualCommitmentsAccrual, annualCommitmentsBreakdown, goalHorizon, sipMonthlyEquivalent, yearOf } from '../calc.js';
 import { dashboardFor, perYearMap } from '../services/dataset.js';
 
 const member = (extra = {}) => ({ type: 'fk', table: 'member', ...extra });
@@ -202,12 +202,21 @@ export function liabilitiesRouter(ctx) {
 }
 
 export function goalsRouter(ctx) {
-  return crudRouter(ctx, {
+  const router = express.Router();
+  // The horizon for a goal being typed into the form, and the defaults suggested for it (§6.3b).
+  router.get('/horizon', (req, res) => {
+    const targetYear = req.query.target_year ? requireInt(req.query.target_year) : null;
+    res.json(goalHorizon({ cost_mode: req.query.cost_mode ?? 'manual', target_year: targetYear }, yearOf(todayIso())));
+  });
+  router.use(crudRouter(ctx, {
     table: 'goal',
     order: 'sort_order, id',
+    // The tier column holds the horizon worked out from the goal itself; a tier sent by a client is ignored.
+    validate: (values, existing) => {
+      values.tier = goalHorizon({ ...existing, ...values }, yearOf(todayIso())).label;
+    },
     fields: {
       name: { type: 'text', required: true, max: 120 },
-      tier: { type: 'lookup', category: 'goal_tier', required: true },
       priority: { type: 'lookup', category: 'goal_priority', required: true },
       for_member_id: member(),
       cost_mode: { type: 'enum', values: ['manual', 'annual_commitments', 'emergency_months'], default: 'manual' },
@@ -227,7 +236,8 @@ export function goalsRouter(ctx) {
       { table: 'sip', column: 'goal_id', active: 'is_active = 1', label: 'SIPs' },
       { table: 'decision', column: 'goal_id', label: 'decisions' },
     ],
-  });
+  }));
+  return router;
 }
 
 export function sipsRouter(ctx) {

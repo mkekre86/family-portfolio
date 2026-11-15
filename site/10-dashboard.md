@@ -49,6 +49,8 @@ The app tells you what needs attention, so you don't have to go looking:
 
 Point at, or tap, any column name for a one-line explanation of it.
 
+Under each goal's name, small grey text shows its **horizon**, such as **Long term**. It tells you how far away the goal is. See [How far away is the goal?](05-set-goals.md#how-far-away-is-the-goal-the-horizon)
+
 ![The goals table on the Dashboard](images/dashboard-goals.png)
 
 **Example used below:** a goal costing **₹20 lakh today**, needed in **10 years**. Inflation is 10% a year, expected return 12% a year, and **₹5 lakh** is set aside.

@@ -73,7 +73,7 @@ export async function must(res, status = [200, 201, 204]) {
 }
 
 export async function addGoal(app, name, over = {}) {
-  return must(app.post('/goals', { name, tier: 'Tier 3 - Long term', priority: 'Important', cost_mode: 'manual', cost_today_paise: 100000000, target_year: 2040, inflation_rate: 0.06, expected_return: 0.1, ...over }));
+  return must(app.post('/goals', { name, priority: 'Important', cost_mode: 'manual', cost_today_paise: 100000000, target_year: 2040, inflation_rate: 0.06, expected_return: 0.1, ...over }));
 }
 
 export async function addInvestmentAccount(app, owner, over = {}) {

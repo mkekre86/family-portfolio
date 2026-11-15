@@ -44,3 +44,12 @@ test('009 keeps a user-added Annual Commitments purpose and an edited checklist 
   assert.equal(db.prepare('SELECT purpose FROM bank_account').get().purpose, 'Annual Commitments');
   assert.ok(db.prepare("SELECT 1 FROM checklist_template WHERE label = 'Moved ₹20k to the bills account'").get());
 });
+
+test('010 stops offering goal tiers but keeps the rows for old snapshots', () => {
+  const db = databaseAt(9);
+  const before = db.prepare("SELECT COUNT(*) AS n FROM lookup WHERE category = 'goal_tier'").get().n;
+  run(db, files.find((f) => f.startsWith('010_')));
+  const rows = db.prepare("SELECT is_active FROM lookup WHERE category = 'goal_tier'").all();
+  assert.equal(rows.length, before);
+  assert.ok(rows.every((r) => r.is_active === 0));
+});

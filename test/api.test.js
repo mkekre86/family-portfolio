@@ -27,7 +27,7 @@ test('AT-11 setup wizard runs once', () => withApp(async (app) => {
 test('health reports version and schema', () => withApp(async (app) => {
   const h = await must(app.get('/health'));
   assert.equal(h.status, 'ok');
-  assert.equal(h.schemaVersion, 9);
+  assert.equal(h.schemaVersion, 10);
 }));
 
 test('AT-2 units × NAV through the API, 100% earmarked', () => withApp(async (app) => {
@@ -298,7 +298,7 @@ test('FR-5 validation reports fields; last4 is enforced', () => withApp(async (a
   const r = await app.post('/bank-accounts', { owner_member_id: memberId(app, 'Self'), bank_name: 'B', account_type: 'Savings', purpose: 'Other', account_last4: '123456789' });
   assert.equal(r.status, 400);
   assert.ok(r.body.error.fields.account_last4);
-  const g = await app.post('/goals', { name: 'X', tier: 'Tier 3 - Long term', priority: 'Important', inflation_rate: 0.9 });
+  const g = await app.post('/goals', { name: 'X', priority: 'Important', inflation_rate: 0.9 });
   assert.ok(g.body.error.fields.inflation_rate);
 }));
 
@@ -435,4 +435,23 @@ test('NFR-6 dashboard is fast with ten years of data', () => withApp(async (app)
   await must(app.get(`/dashboard?asOf=${D}`));
   const ms = performance.now() - started;
   assert.ok(ms < 500, `took ${ms} ms`);
+}));
+
+test('FR-18 the server works out the horizon; a tier sent by the client is ignored', () => withApp(async (app) => {
+  const year = new Date().getFullYear();
+  const g = await addGoal(app, 'House', { tier: 'Tier 0 - Safety', target_year: year + 20 });
+  assert.equal(app.db.prepare('SELECT tier FROM goal WHERE id = ?').get(g.id).tier, 'Long term');
+  await must(app.put(`/goals/${g.id}`, { target_year: year + 2 }));
+  assert.equal(app.db.prepare('SELECT tier FROM goal WHERE id = ?').get(g.id).tier, 'Short term');
+  const row = (await dashboard(app, `${year}-01-31`)).goals.find((x) => x.goal_id === g.id);
+  assert.equal(row.horizon, 'Short term');
+}));
+
+test('FR-18 the horizon endpoint suggests equity and return for the goal form', () => withApp(async (app) => {
+  const year = new Date().getFullYear();
+  const hz = await must(app.get(`/goals/horizon?cost_mode=manual&target_year=${year + 5}`));
+  assert.deepEqual([hz.label, hz.years_left, hz.suggested_equity_pct, hz.suggested_return], ['Medium term', 5, 0.4, 0.09]);
+  assert.equal((await must(app.get('/goals/horizon?cost_mode=emergency_months'))).label, 'Safety');
+  const s = await must(app.get('/goals/horizon?cost_mode=annual_commitments'));
+  assert.equal(s.label, 'Yearly bills');
 }));

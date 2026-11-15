@@ -70,6 +70,8 @@ export function summaryTiles(s, extra = {}) {
 }
 
 /** FR-19: same columns as the Excel Goals sheet. */
+const HORIZON_TIP = 'How far away the goal is. Short term is up to 3 years, medium term 4 to 7, long term 8 or more. The nearer the goal, the less of its money should be in shares.';
+
 export function goalsTable(goals) {
   const headers = [{ label: 'Goal' }, { label: 'Status' }, { label: 'Years left', num: true }, { label: 'Cost today', num: true }, { label: 'Target', num: true }, { label: 'Earmarked', num: true },
     { label: 'Funded', num: true }, { label: 'Projected', num: true }, { label: 'Gap', num: true }, { label: 'SIP needed', num: true }, { label: 'Current SIP', num: true }, { label: 'Equity', num: true }]
@@ -78,7 +80,7 @@ export function goalsTable(goals) {
     const tips = g.cost_mode === 'annual_commitments' ? ANNUAL_ROW_TIPS : {};
     const num = (v, column) => h('td', { class: 'num', ...tipProps(tips[column]) }, v);
     return h('tr', {},
-      h('td', {}, h('a', { href: `#/goals/${g.goal_id}` }, g.goal_name)), h('td', {}, statusBadge(g.status)),
+      h('td', {}, h('a', { href: `#/goals/${g.goal_id}` }, g.goal_name), g.horizon ? h('div', { class: 'muted small', ...tipProps(HORIZON_TIP) }, g.horizon) : null), h('td', {}, statusBadge(g.status)),
       num(g.cost_mode === 'annual_commitments' ? 'Rolling' : g.years_left), num(fmt.inr(g.cost_today_paise)), num(fmt.inr(g.inflated_target_paise), 'Target'),
       num(fmt.inr(g.earmarked_paise)), num(fmt.pct(g.funded_pct), 'Funded'), num(fmt.inr(g.projected_paise)), num(fmt.inr(g.gap_paise), 'Gap'),
       num(fmt.inr(g.sip_needed_paise), 'SIP needed'), num(fmt.inr(g.current_sip_paise)), num(fmt.pct(g.actual_equity_pct, 0)));

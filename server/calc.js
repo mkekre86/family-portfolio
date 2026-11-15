@@ -18,6 +18,33 @@ export const addDays = (iso, n) => new Date(toUtc(iso) + n * MS_PER_DAY).toISOSt
 export const yearOf = (iso) => Number(iso.slice(0, 4));
 export const displayDate = (iso) => `${iso.slice(8, 10)}-${MONTHS[Number(iso.slice(5, 7)) - 1]}-${iso.slice(0, 4)}`;
 
+/**
+ * A goal's horizon, worked out from its type and years left (it replaces the old hand-picked tier).
+ * The 3-year line is the same one the "shift to debt" glide-path alert uses. Each horizon carries the
+ * target equity and expected return the goal form suggests for a new goal; the user can change them.
+ */
+export const MEDIUM_TERM_MAX_YEARS = 7;
+export const HORIZONS = {
+  safety: { label: 'Safety', equity: 0, return: 0.06 },
+  yearly: { label: 'Yearly bills', equity: 0, return: 0.06 },
+  short: { label: 'Short term', equity: 0.1, return: 0.07 },
+  medium: { label: 'Medium term', equity: 0.4, return: 0.09 },
+  long: { label: 'Long term', equity: 0.6, return: 0.11 },
+};
+
+export function goalHorizon(goal, year) {
+  let key;
+  let yearsLeft = null;
+  if (goal.cost_mode === 'emergency_months') key = 'safety';
+  else if (goal.cost_mode === 'annual_commitments') key = 'yearly';
+  else {
+    yearsLeft = goal.target_year == null ? null : Math.max(0, goal.target_year - year);
+    key = (yearsLeft ?? 0) <= GLIDE_PATH_YEARS ? 'short' : yearsLeft <= MEDIUM_TERM_MAX_YEARS ? 'medium' : 'long';
+  }
+  const h = HORIZONS[key];
+  return { key, label: h.label, years_left: yearsLeft, suggested_equity_pct: h.equity, suggested_return: h.return };
+}
+
 /** A units × price valuation, in paise, as saved on the observation. */
 export const valueFromUnits = (units, price) => Math.round(units * price * 100);
 
@@ -155,7 +182,8 @@ export function goalMetrics(goal, { earmarked, equityEarmarked, currentSip, cost
   return {
     goal_id: goal.id,
     goal_name: goal.name,
-    tier: goal.tier,
+    tier: goalHorizon(goal, year).label, // snapshots keep this in their tier column
+    horizon: goalHorizon(goal, year).label,
     priority: goal.priority,
     cost_mode: goal.cost_mode,
     lifecycle: goal.status,

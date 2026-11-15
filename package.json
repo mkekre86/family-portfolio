@@ -15,7 +15,8 @@
     "backup": "node server/cli-backup.js",
     "test": "node --test --test-concurrency=1 test/*.test.js test/import/*.test.js",
     "test:private": "node --test test/private.runner.js",
-    "docs:screenshots": "node scripts/docs-screenshots.mjs"
+    "docs:screenshots": "node scripts/docs-screenshots.mjs",
+    "docs:preview": "bash scripts/docs-preview.sh"
   },
   "dependencies": {
     "better-sqlite3": "^12.4.1",

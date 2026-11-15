@@ -84,6 +84,8 @@ npm run dev
 
 The user guide lives in `site/` as Markdown. After a screen changes, refresh its screenshots from the demo app with `npm run docs:screenshots` (needs Google Chrome). To retake only some, name them: `npm run docs:screenshots -- dashboard goals`. Pushing changes under `site/` to `main` republishes the guide through `.github/workflows/pages.yml`.
 
+To preview the guide before pushing, run `npm run docs:preview` and open http://127.0.0.1:4000/dashboard/. Pages rebuild as you save. It needs Ruby 3.3 (`brew install ruby@3.3`; Ruby 4 is too new for GitHub Pages' Jekyll) and installs the same `github-pages` gem GitHub uses into `scripts/docs-preview/vendor/` on first run.
+
 See `FAMILY_PORTFOLIO_SPEC.md` for requirements and `CLAUDE.md` for how the code is organised.
 
 ## License

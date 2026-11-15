@@ -8,3 +8,8 @@ data/
 test/private/
 .DS_Store
 *.log
+scripts/docs-preview/vendor/
+scripts/docs-preview/_site/
+scripts/docs-preview/Gemfile.lock
+scripts/docs-preview/.bundle/
+.sass-cache/

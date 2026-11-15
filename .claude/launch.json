@@ -18,6 +18,15 @@
         "FPT_PORT=4811 node server/index.js --demo --no-open"
       ],
       "port": 4811
+    },
+    {
+      "name": "user-guide",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "docs:preview"
+      ],
+      "port": 4000
     }
   ]
 }

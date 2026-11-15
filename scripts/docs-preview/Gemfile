@@ -1,0 +1,7 @@
+# Only for previewing the user guide (site/) on this computer.
+# Same gem GitHub Pages uses, so the local build matches the published one.
+source "https://rubygems.org"
+gem "github-pages", group: :jekyll_plugins
+gem "webrick"
+gem "faraday-retry"
+gem "rake" # the theme loads it

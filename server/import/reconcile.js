@@ -171,11 +171,42 @@ export function reconcile(db, batch) {
   }
 
   addDemergers(db, batch, held, records);
+  addBackfillClosures(db, batch, held);
 
   const scopeValue = absent.reduce((s, a) => s + (a.last?.value_paise ?? 0), 0)
     + scope.filter((h) => !absent.some((a) => a.h.id === h.id)).reduce((s, h) => s + (latestObservation(db, h.id)?.value_paise ?? 0), 0);
   const incomplete = scope.length > 0 && (unexplainedCount / scope.length > INCOMPLETE_SHARE || (scopeValue > 0 && unexplainedValue / scopeValue > INCOMPLETE_SHARE));
   return { incomplete };
+}
+
+/**
+ * FR-36a: an older statement can bring in a holding that was sold before a later statement already imported.
+ * Without this it would stay active with its old value. The earliest later committed statement that covers the
+ * same account (or the same owner, for a statement of the same kind) and does not list it gives the closing date.
+ */
+function addBackfillClosures(db, batch, held) {
+  // A record already explained as a link to another holding is left to that item.
+  const reviewed = new Set(db.prepare(`SELECT import_record_ids AS ids FROM import_review_item WHERE batch_id = ?
+    AND item_type IN ('link_manual', 'link_successor', 'merge', 'demerge')`).all(batch.id)
+    .flatMap((r) => JSON.parse(r.ids ?? '[]')));
+  const fresh = held.filter((r) => r.action === 'create' && !reviewed.has(r.id));
+  if (!fresh.length) return;
+  const later = db.prepare(`SELECT id, file_name, format, statement_date FROM import_batch
+    WHERE status = 'committed' AND statement_date > ? AND id <> ? ORDER BY statement_date, id`).all(batch.statement_date, batch.id)
+    .map((b) => ({ ...b, records: db.prepare('SELECT account_hash, resolved_member_id, holders, holding_key, units FROM import_record WHERE batch_id = ?').all(b.id) }));
+  const fam = family(batch.format);
+  for (const r of fresh) {
+    const covers = (b) => b.records.some((x) => x.account_hash === r.account_hash)
+      || (heldInOwnName(r) && family(b.format) === fam && b.records.some((x) => heldInOwnName(x) && x.resolved_member_id === r.resolved_member_id));
+    const gone = later.find((b) => covers(b) && !b.records.some((x) => x.holding_key === r.holding_key && isHeld(x)));
+    if (!gone) continue;
+    addItem(db, batch.id, 'backfill_close', {
+      recordIds: [r.id],
+      proposal: { name: r.name, value_paise: r.value_paise, statement_date: batch.statement_date, close_date: gone.statement_date, later_file: gone.file_name },
+      reason: `${r.name} is not in your later statement of ${displayDate(gone.statement_date)} (${gone.file_name}), so it was sold or moved by then. It will be added with its ${displayDate(batch.statement_date)} value and closed on ${displayDate(gone.statement_date)}.`,
+      preApproved: true,
+    });
+  }
 }
 
 /** A new ISIN with a demerger description or zero cost, beside a parent that is still held. */

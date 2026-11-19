@@ -389,6 +389,42 @@ test('CT-36 four quarterly backfills fill the monthly Journey in order', () => w
   assert.equal(j.points.length, 11);
 }));
 
+test('CT-41 an older statement closes a fund that a later statement no longer lists', () => withApp(async (app) => {
+  await seedImport(app, detailed([A]));
+  const today = (await dashboard(app, '2026-11-10')).summary;
+  const old = { date: '2025-03-31', from: '2025-03-01' };
+  const batchId = stageWithOwner(app, detailed([{ ...A, nav: 50 }, B], {}, old));
+  const [item] = items(app, batchId, 'backfill_close');
+  assert.ok(item, 'B is flagged');
+  assert.equal(item.decision, 'approved', 'ticked by default');
+  assert.equal(JSON.parse(item.proposal).close_date, DATE);
+  assert.match(item.reason, /later statement of 31-Oct-2026/);
+  assert.throws(() => decide(app, batchId, item, 'approved', { closeDate: '2025-01-01' }), /after the statement date/);
+  decide(app, batchId, item, 'approved', { closeDate: '2026-06-30' });
+
+  await commit(app, batchId);
+  const b = holdingByIsin(app, B.isin);
+  assert.deepEqual([b.status, b.closed_date], ['closed', '2026-06-30']);
+  assert.deepEqual((await dashboard(app, '2026-11-10')).summary, today, 'today is unchanged');
+  assert.equal((await dashboard(app, '2025-04-01')).summary.investments_total_paise, 500000 + 1000000, 'the past includes B');
+
+  revertBatch(app.ctx, batchId);
+  assert.equal(holdingByIsin(app, B.isin), undefined, 'undo removes it again');
+}));
+
+test('CT-41 rejecting the close keeps the fund open, and no later statement means no question', () => withApp(async (app) => {
+  await seedImport(app, detailed([A]));
+  const old = { date: '2025-03-31', from: '2025-03-01' };
+  const batchId = stageWithOwner(app, detailed([A, B], {}, old));
+  decide(app, batchId, items(app, batchId, 'backfill_close')[0], 'rejected', {});
+  await commit(app, batchId);
+  assert.equal(holdingByIsin(app, B.isin).status, 'active');
+
+  // A statement newer than everything imported says nothing about later dates.
+  const fresh = stageWithOwner(app, detailed([A, { ...B, isin: 'INF000CCC333', code: 'C1', name: 'Fund C Equity Direct' }], {}, next));
+  assert.equal(items(app, fresh, 'backfill_close').length, 0);
+}));
+
 test('CT-37 revert restores the pre-import state', () => withApp(async (app) => {
   await seedImport(app, detailed([A]));
   const goal = await addGoal(app, 'Retirement');

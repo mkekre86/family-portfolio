@@ -94,7 +94,7 @@ function computeCounts(db, batchId, incomplete) {
     holdings: n('SELECT COUNT(*) AS n FROM import_record WHERE batch_id = ?'),
     new: n("SELECT COUNT(*) AS n FROM import_record WHERE batch_id = ? AND action = 'create'"),
     updated: n("SELECT COUNT(*) AS n FROM import_record WHERE batch_id = ? AND action = 'update'"),
-    closed: items('close'),
+    closed: items('close', 'backfill_close'),
     linked: items('link_successor', 'merge'),
     missing: items('missing', 'possible_redemption'),
     incomplete: Boolean(incomplete),
@@ -152,6 +152,9 @@ export function decideItem(ctx, batchId, itemId, { decision, options = {} }) {
     const proposal = { ...JSON.parse(item.proposal), options };
     db.prepare('UPDATE import_review_item SET decision = ?, proposal = ?, decided_at = ? WHERE id = ?').run(decision, JSON.stringify(proposal), nowIso(), itemId);
 
+    if (item.item_type === 'backfill_close' && options.closeDate && !(options.closeDate > batch.statement_date)) {
+      throw new ApiError(400, 'VALIDATION', `The closing date must be after the statement date, ${batch.statement_date}`, { closeDate: 'Too early' });
+    }
     if (item.item_type === 'unmapped_owner') {
       if (decision === 'rejected') throw new ApiError(400, 'VALIDATION', 'Choose a member for this statement owner');
       if (decision === 'approved') {

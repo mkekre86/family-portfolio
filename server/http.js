@@ -126,7 +126,8 @@ export function validateBody(fields, body, db, { partial = false } = {}) {
 
 /**
  * Standard create/read/update/delete for a table.
- * cfg: { table, fields, order, list(db,req), get(db,id), validate(values,existing,db), references, deactivate }
+ * cfg: { table, fields, order, list(db,req), get(db,id), validate(values,existing,db), afterSave(db,row,existing), references, deactivate }
+ * `afterSave` runs inside the save's transaction; an object it returns is added to the response (for example a `notice`).
  * `references` is [{ table, column, active }] where `active` is an optional SQL filter for records
  * that block deletion (FR-6). `deactivate` is the column update used for a soft delete.
  */
@@ -162,14 +163,14 @@ export function crudRouter(ctx, cfg) {
     if (hasCreated) values.created_at = now;
     if (hasUpdated) values.updated_at = now;
     const keys = Object.keys(values);
-    const id = db().transaction(() => {
+    const [id, extra] = db().transaction(() => {
       const info = db().prepare(`INSERT INTO ${table} (${keys.join(',')}) VALUES (${keys.map(() => '?').join(',')})`)
         .run(...keys.map((k) => values[k]));
       const newId = Number(info.lastInsertRowid);
       audit(db(), table, newId, 'create');
-      return newId;
+      return [newId, cfg.afterSave?.(db(), find(newId), null)];
     })();
-    res.status(201).json(present(id));
+    res.status(201).json({ ...present(id), ...extra });
   });
 
   router.put('/:id', (req, res) => {
@@ -178,6 +179,7 @@ export function crudRouter(ctx, cfg) {
     cfg.validate?.(values, existing, db());
     const changes = {};
     for (const [k, v] of Object.entries(values)) if (existing[k] !== v) changes[k] = [existing[k], v];
+    let extra;
     if (Object.keys(changes).length) {
       const keys = Object.keys(values);
       const sets = keys.map((k) => `${k} = ?`);
@@ -187,9 +189,10 @@ export function crudRouter(ctx, cfg) {
       db().transaction(() => {
         db().prepare(`UPDATE ${table} SET ${sets.join(', ')} WHERE id = ?`).run(...args, existing.id);
         audit(db(), table, existing.id, 'update', changes);
+        extra = cfg.afterSave?.(db(), find(existing.id), existing);
       })();
     }
-    res.json(present(existing.id));
+    res.json({ ...present(existing.id), ...extra });
   });
 
   router.delete('/:id', (req, res) => {

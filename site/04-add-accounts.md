@@ -25,6 +25,7 @@ Click **Add Bank Account** and fill in:
 - **Owner:** whose account it is.
 - **Bank** and **Type:** for example Savings, Salary or Fixed Deposit.
 - **Purpose:** what the account is used for, such as Salary, Emergency or **Annual Commitments**. Choose Annual Commitments for the account where you save each month for yearly bills like school fees and premiums. The app then shows that money as **Saved for annual commitments** (see [How annual commitments work](07-cash-commitments.md#how-annual-commitments-work)).
+  - **Emergency** and **Annual Commitments** accounts are allocated for you. When you save one and nothing is allocated from it yet, the app gives 100% of it to your Emergency Fund or Annual Commitments goal, and says so. You can change that on [Allocations](06-allocate-money.md). Accounts that already have an allocation are left as they are.
 - **Last 4 characters:** only the last 4 digits, never the full number.
 - **Maturity date:** for FDs and RDs only. The app reminds you before the deposit matures.
 - **Nominee:** whether a nominee is registered. The app warns you about accounts without one.

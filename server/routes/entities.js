@@ -3,6 +3,7 @@ import express from 'express';
 import { ApiError, asOfParam, crudRouter, latestFirst, requireDate, requireInt, todayIso } from '../http.js';
 import { closeHolding, saveBankBalance, saveLiabilityBalance, saveValuation } from '../services/observations.js';
 import { bankLabel } from '../labels.js';
+import { autoAllocateByPurpose } from './values.js';
 import { ANNUAL_COMMITMENTS_PURPOSE, SIP_PER_YEAR, SIP_TYPES, annualCommitmentsBreakdown, goalHorizon, sipMonthlyEquivalent, yearOf } from '../calc.js';
 import { dashboardFor, perYearMap } from '../services/dataset.js';
 
@@ -72,6 +73,7 @@ export function bankAccountsRouter(ctx) {
       is_active: { ...active, default: 1 },
     },
     references: [{ table: 'sip', column: 'debit_bank_account_id', active: 'is_active = 1', label: 'SIPs' }],
+    afterSave: (db, row, existing) => autoAllocateByPurpose(db, row, existing),
   });
   router.get('/:id/balances', (req, res) => res.json(latestFirst(ctx.db, 'bank_balance', 'bank_account_id', requireInt(req.params.id))));
   router.post('/:id/balances', (req, res) => {

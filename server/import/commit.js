@@ -211,6 +211,13 @@ function applyItems(db, w, batch, items, holdingByRecord) {
       case 'merge': applyMerge(db, w, item, holdingByRecord); linked += item.old_ids.length; break;
       case 'demerge': applyDemerge(db, w, item, holdingByRecord); break;
       case 'missing': markMissing(item.old_ids[0]); break;
+      case 'backfill_close': {
+        const id = holdingByRecord.get(item.record_ids[0]);
+        const date = item.options?.closeDate || item.proposal.close_date;
+        if (!(date > batch.statement_date)) throw new ApiError(400, 'VALIDATION', `${item.proposal.name}: the closing date must be after ${batch.statement_date}`);
+        if (id) close(id, date);
+        break;
+      }
       case 'possible_redemption':
         if (item.options?.action === 'close') {
           if (!item.options.closeDate) throw new ApiError(400, 'VALIDATION', `${item.proposal.name}: choose a closing date`);

@@ -58,7 +58,7 @@ The app adds these up, together with the premiums from the Insurance tab, into t
 | 2. See the yearly total | The summary above the list | ₹3,26,000 a year |
 | 3. Set aside the monthly amount | Your bank, by standing instruction | ₹27,167 a month |
 | 4. Keep it in one account with purpose **Annual Commitments** | [Accounts](04-add-accounts.md) | Sample Bank ••3333 |
-| 5. Allocate that account to the **Annual Commitments** goal | [Allocations](06-allocate-money.md) | 100% to Annual Commitments |
+| 5. Allocate that account to the **Annual Commitments** goal. The app does this for you when you save the account | [Allocations](06-allocate-money.md) | 100% to Annual Commitments |
 
 The starter goal **Annual Commitments** takes the yearly total as its cost, so after step 5 the goal shows how much of this year's bills you've already saved for. You see that goal on the **Goals** page. The Dashboard lists the bills themselves in their own **Annual commitments** table instead. If you skip step 5, the Dashboard reminds you with an alert.
 

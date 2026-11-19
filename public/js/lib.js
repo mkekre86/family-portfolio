@@ -347,8 +347,8 @@ export async function crudSection(container, cfg) {
     const edit = (row) => formDialog({
       title: `${row ? 'Edit' : 'Add'} ${cfg.title}`, fields: cfg.fields(row), values: row ?? cfg.defaults,
       submit: async (values) => {
-        await api(row ? `${cfg.endpoint}/${row.id}` : cfg.endpoint, { method: row ? 'PUT' : 'POST', body: values });
-        toast('Saved');
+        const saved = await api(row ? `${cfg.endpoint}/${row.id}` : cfg.endpoint, { method: row ? 'PUT' : 'POST', body: values });
+        toast(saved?.notice ?? 'Saved');
         await reload();
       },
     });

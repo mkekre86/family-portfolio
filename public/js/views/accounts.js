@@ -34,7 +34,7 @@ const bank = (el, c) => crudSection(el, {
     { name: 'owner_member_id', label: 'Owner', type: 'select', numeric: true, required: true, options: c.members },
     { name: 'bank_name', label: 'Bank', required: true },
     { name: 'account_type', label: 'Type', type: 'select', required: true, options: c.lookup('bank_account_type') },
-    { name: 'purpose', label: 'Purpose', type: 'select', required: true, options: c.lookup('bank_purpose') },
+    { name: 'purpose', label: 'Purpose', type: 'select', required: true, options: c.lookup('bank_purpose'), hint: 'Emergency or Annual Commitments: if nothing is allocated from this account yet, it goes 100% to that goal' },
     { name: 'account_last4', label: 'Last 4 characters', max: 4, hint: 'Never the full number' },
     { name: 'maturity_date', label: 'Maturity date', type: 'date', hint: 'For FDs and RDs. Update it when you renew' },
     { name: 'nominee_registered', label: 'Nominee registered', type: 'triState' },

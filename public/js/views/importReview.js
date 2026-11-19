@@ -5,7 +5,7 @@ const GROUPS = [
   { id: 'owners', label: 'Owners to map', types: ['unmapped_owner'] },
   { id: 'new', label: 'New holdings', types: ['new_holding', 'link_manual', 'classification'] },
   { id: 'updates', label: 'Updates', types: [] },
-  { id: 'changes', label: 'Changes & closures', types: ['close', 'link_successor', 'merge', 'demerge', 'missing', 'possible_redemption'] },
+  { id: 'changes', label: 'Changes & closures', types: ['close', 'backfill_close', 'link_successor', 'merge', 'demerge', 'missing', 'possible_redemption'] },
   { id: 'conflicts', label: 'Conflicts', types: ['value_conflict'] },
   { id: 'warnings', label: 'Warnings', types: [] },
 ];
@@ -42,6 +42,11 @@ function optionControls(item, c) {
         h('label', { class: 'field' }, h('span', { class: 'label' }, 'Closing date'), inputs.closeDate));
       break;
     }
+    case 'backfill_close':
+      inputs.closeDate = h('input', { type: 'date', 'aria-label': 'Closing date', min: p.statement_date, value: p.options?.closeDate ?? p.close_date });
+      nodes.push(h('label', { class: 'field' }, h('span', { class: 'label' }, 'Closing date'), inputs.closeDate,
+        h('span', { class: 'hint' }, 'If you know when you sold it, use that date. Reject to keep it open.')));
+      break;
     default:
   }
   const read = () => {
@@ -68,7 +73,7 @@ function itemCard(item, c, decide) {
 function commitSummary(d) {
   const by = (action) => d.records.filter((r) => r.action === action).length;
   const approved = (types) => d.items.filter((i) => types.includes(i.item_type) && i.decision === 'approved').length;
-  return `This will update ${by('update')} holdings, add ${by('create')} new ones, close ${approved(['close'])}, link ${approved(['link_successor', 'merge'])} and mark ${approved(['missing'])} as missing, all as of ${fmt.date(d.batch.statement_date)}. New holdings stay unallocated until you assign them. A backup is taken first.`;
+  return `This will update ${by('update')} holdings, add ${by('create')} new ones, close ${approved(['close', 'backfill_close'])}, link ${approved(['link_successor', 'merge'])} and mark ${approved(['missing'])} as missing, all as of ${fmt.date(d.batch.statement_date)}. New holdings stay unallocated until you assign them. A backup is taken first.`;
 }
 
 export async function renderImportReview(el, id) {

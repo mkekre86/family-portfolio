@@ -53,3 +53,16 @@ test('010 stops offering goal tiers but keeps the rows for old snapshots', () =>
   assert.equal(rows.length, before);
   assert.ok(rows.every((r) => r.is_active === 0));
 });
+
+test('011 keeps every review item and accepts the backfill_close type', () => {
+  const db = databaseAt(10);
+  db.prepare(`INSERT INTO import_batch (id, file_name, file_sha256, format, statement_date, status, created_at)
+    VALUES (1, 's.pdf', 'x', 'CDSL_CAS', '2026-10-31', 'staged', '2026-11-01')`).run();
+  const add = (type) => db.prepare("INSERT INTO import_review_item (batch_id, item_type, proposal, reason, decision) VALUES (1, ?, '{}', 'r', 'approved')").run(type);
+  add('close');
+  assert.throws(() => add('backfill_close'), /CHECK/);
+  run(db, files.find((f) => f.startsWith('011_')));
+  assert.deepEqual(db.prepare('SELECT item_type, decision FROM import_review_item').all(), [{ item_type: 'close', decision: 'approved' }]);
+  add('backfill_close');
+  assert.throws(() => add('something_else'), /CHECK/);
+});

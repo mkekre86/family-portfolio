@@ -43,6 +43,9 @@ There isn't one in this app. Annual commitments are your yearly bills, and the m
 **Why isn't the Annual Commitments goal in the Dashboard's goals table?**
 Yearly bills have their own **Annual commitments** table on the Dashboard, which lists each bill with its next due date. The goal is still on the **Goals** page. See [The annual commitments table](10-dashboard.md#the-annual-commitments-table).
 
+**Why does an account have a purpose and an allocation?**
+The purpose is a label for what a bank account is used for. It appears in the account's name and decides which accounts count as **Saved for annual commitments**. The allocation decides how much of the money counts towards which goal. It can split one account across goals, leave part unallocated, cover investments too, and keep its history by date. For **Emergency** and **Annual Commitments** accounts you don't need to do both: saving the account allocates it 100% to the matching goal.
+
 **Where did the Tier box on a goal go?**
 The app now works it out for you from the target year and calls it the **horizon**: Short term (up to 3 years), Medium term (4 to 7) or Long term (8 or more). It changes by itself as the years pass. See [How far away is the goal?](05-set-goals.md#how-far-away-is-the-goal-the-horizon)
 
@@ -56,6 +59,9 @@ Enter the correct value with its date. That month on the Journey shows **Out of 
 
 **The import says the statement isn't supported.**
 Statements issued by **NSDL** can't be read yet. Enter those holdings by hand. Scanned PDFs also can't be read.
+
+**I imported an old statement and a fund I sold shows up.**
+That's right for the past: you did hold it then. If a later statement you've imported doesn't list it, the review closes it on that statement's date for you. See [Importing older statements](09-import-statements.md#importing-older-statements). If you imported it before this was added, close it by hand on **Accounts → Holdings**.
 
 **It says a holding will be closed, but I still own it.**
 On **Changes & closures**, choose **Mark as missing** instead of confirming the closure. Joint holdings sometimes appear on only one person's statement.

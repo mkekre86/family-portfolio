@@ -27,7 +27,7 @@ test('AT-11 setup wizard runs once', () => withApp(async (app) => {
 test('health reports version and schema', () => withApp(async (app) => {
   const h = await must(app.get('/health'));
   assert.equal(h.status, 'ok');
-  assert.equal(h.schemaVersion, 10);
+  assert.equal(h.schemaVersion, 11);
 }));
 
 test('AT-2 units × NAV through the API, 100% earmarked', () => withApp(async (app) => {
@@ -119,6 +119,46 @@ test('FR-11 bulk allocation applies one split to several assets and keeps histor
   const march = await dashboard(app, '2026-03-15');
   assert.equal(earmark(march, b.id), 1000);
   assert.equal(app.db.prepare("SELECT effective_to FROM allocation WHERE asset_id = ? AND asset_kind = 'holding' AND effective_from = '2026-01-01'").get(h1.id).effective_to, '2026-05-31');
+}));
+
+test('FR-11a an Emergency or Annual Commitments account is allocated 100% to that goal when nothing else is', () => withApp(async (app) => {
+  const self = memberId(app, 'Self');
+  const goalOf = (mode) => app.db.prepare("SELECT id, name FROM goal WHERE cost_mode = ? AND status = 'active'").get(mode);
+  const splits = (id) => app.db.prepare("SELECT goal_id, pct, effective_from, effective_to FROM allocation WHERE asset_kind = 'bank_account' AND asset_id = ? ORDER BY id").all(id);
+  await addGoal(app, 'Emergency Fund', { cost_mode: 'emergency_months', cost_today_paise: 0, target_year: null });
+  await addGoal(app, 'Annual Commitments', { cost_mode: 'annual_commitments', cost_today_paise: 0, target_year: null });
+  const emergency = goalOf('emergency_months');
+  const annual = goalOf('annual_commitments');
+
+  // New account: allocated, and the response says so.
+  const e = await must(app.post('/bank-accounts', { owner_member_id: self, bank_name: 'E', account_type: 'Savings', purpose: 'Emergency' }));
+  assert.equal(e.notice, `Saved. Allocated 100% to ${emergency.name}`);
+  assert.deepEqual(splits(e.id).map((r) => [r.goal_id, r.pct, r.effective_to]), [[emergency.id, 1, null]]);
+
+  // Changing the purpose of an account that never had an allocation back-dates to its first balance.
+  const h = await must(app.post('/bank-accounts', { owner_member_id: self, bank_name: 'H', account_type: 'Savings', purpose: 'Household' }));
+  assert.equal(h.notice, undefined);
+  await must(app.post(`/bank-accounts/${h.id}/balances`, { asOfDate: '2026-02-01', balance: 5000 }));
+  const moved = await must(app.put(`/bank-accounts/${h.id}`, { purpose: 'Annual Commitments' }));
+  assert.equal(moved.auto_allocated_goal_id, annual.id);
+  assert.deepEqual(splits(h.id).map((r) => [r.goal_id, r.effective_from]), [[annual.id, '2026-02-01']]);
+
+  // An account already allocated is left alone, and so is an edit that keeps the purpose.
+  const other = await addGoal(app, 'Holiday');
+  const s = await must(app.post('/bank-accounts', { owner_member_id: self, bank_name: 'S', account_type: 'Savings', purpose: 'Other' }));
+  await must(app.put(`/allocations/bank_account/${s.id}`, { effectiveFrom: '2026-01-01', splits: [{ goalId: other.id, pct: 0.3 }] }));
+  const kept = await must(app.put(`/bank-accounts/${s.id}`, { purpose: 'Emergency' }));
+  assert.equal(kept.notice, undefined);
+  assert.deepEqual(splits(s.id).map((r) => [r.goal_id, r.pct]), [[other.id, 0.3]]);
+  await must(app.put(`/allocations/bank_account/${e.id}`, { effectiveFrom: '2026-01-01', splits: [] }));
+  const again = await must(app.put(`/bank-accounts/${e.id}`, { bank_name: 'E2' }));
+  assert.equal(again.notice, undefined, 'removing the allocation by hand sticks');
+
+  // No active goal of that type: nothing happens.
+  app.db.prepare("UPDATE goal SET status = 'achieved' WHERE id = ?").run(emergency.id);
+  const n = await must(app.post('/bank-accounts', { owner_member_id: self, bank_name: 'N', account_type: 'Savings', purpose: 'Emergency' }));
+  assert.equal(n.notice, undefined);
+  assert.deepEqual(splits(n.id), []);
 }));
 
 test('FR-11 bulk allocation changes nothing when any part is invalid', () => withApp(async (app) => {

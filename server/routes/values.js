@@ -1,7 +1,7 @@
 // Update Values grid and bulk save (FR-7, FR-8), allocations (FR-11, FR-12), dashboard.
 import express from 'express';
 import { addDays, allocationsInForce } from '../calc.js';
-import { ApiError, asOfParam, audit, nowIso, requireDate, requireInt } from '../http.js';
+import { ApiError, asOfParam, audit, nowIso, requireDate, requireInt, todayIso } from '../http.js';
 import { bankLabel } from '../labels.js';
 import { dashboardFor } from '../services/dataset.js';
 import { saveBankBalance, saveLiabilityBalance, saveValuation } from '../services/observations.js';
@@ -90,6 +90,28 @@ export function replaceSplits(db, kind, assetId, effectiveFrom, splits) {
   }
   const insert = db.prepare('INSERT INTO allocation (asset_kind, asset_id, goal_id, pct, effective_from, effective_to, created_at) VALUES (?,?,?,?,?,NULL,?)');
   for (const s of splits) insert.run(kind, assetId, s.goalId, s.pct, effectiveFrom, nowIso());
+}
+
+/** Bank purposes that name a goal type: such an account almost always belongs wholly to that goal. */
+export const PURPOSE_GOAL_MODE = { Emergency: 'emergency_months', 'Annual Commitments': 'annual_commitments' };
+
+/**
+ * FR-11a: when a bank account is saved with a purpose from PURPOSE_GOAL_MODE (new, or its purpose just changed to it)
+ * and nothing is allocated from it today, allocate 100% to the first active goal of that type. It starts on the
+ * account's earliest balance date if it never had an allocation, otherwise today. Anything already allocated is left alone. Returns a notice, or nothing.
+ */
+export function autoAllocateByPurpose(db, account, existing, today = todayIso()) {
+  const mode = PURPOSE_GOAL_MODE[account.purpose];
+  if (!mode || !account.is_active || (existing && existing.purpose === account.purpose)) return undefined;
+  const rows = db.prepare("SELECT * FROM allocation WHERE asset_kind = 'bank_account' AND asset_id = ?").all(account.id);
+  if (allocationsInForce(rows, today).length) return undefined;
+  const goal = db.prepare("SELECT id, name FROM goal WHERE cost_mode = ? AND status = 'active' ORDER BY sort_order, id LIMIT 1").get(mode);
+  if (!goal) return undefined;
+  const first = db.prepare('SELECT MIN(as_of_date) AS d FROM bank_balance WHERE bank_account_id = ?').get(account.id).d;
+  // Back-dating is safe only for an account that never had an allocation: past splits are never rewritten.
+  const from = !rows.length && first && first < today ? first : today;
+  saveSplits(db, 'bank_account', account.id, from, [{ goalId: goal.id, pct: 1 }]);
+  return { notice: `Saved. Allocated 100% to ${goal.name}`, auto_allocated_goal_id: goal.id };
 }
 
 const ASSET_KINDS = ['bank_account', 'holding'];

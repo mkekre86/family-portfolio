@@ -9,6 +9,8 @@ nav_order: 7
 
 Allocating means saying **what each account or investment is for**. For example, your index fund is 100% for retirement, and your FD is 100% for the emergency fund. The app uses this to show how funded each goal is.
 
+**Already done for you:** a bank account whose purpose is **Emergency** or **Annual Commitments** goes 100% to the matching goal as soon as you save it, as long as nothing is allocated from it yet. Change it here if you want a different split.
+
 Open **Allocations** in the left menu. Each row is an account or holding, with its current value, its goals and how much is still **unallocated**.
 
 ![The Allocations page](images/allocations.png)

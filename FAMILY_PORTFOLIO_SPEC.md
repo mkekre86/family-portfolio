@@ -551,6 +551,7 @@ Priority: **P1** = MVP, must ship · **P2** = next · **P3** = later
 
 ### 7.4 Goal allocation (P1)
 - **FR-11** An **Allocations** screen lists every active asset with its current value and its allocation chips (e.g. "Retirement 60% · Child 1 Edu 40%"), plus the unallocated %.
+- **FR-11a** Saving a bank account whose purpose is **Emergency** or **Annual Commitments**, when it is new or its purpose just changed to one of these, allocates it 100% to the first active goal with `cost_mode` `emergency_months` or `annual_commitments` (by sort order). This happens only if the account is active and nothing is allocated from it today. The allocation starts on the account's earliest balance date if it never had an allocation, otherwise today, so past splits are never rewritten. It is audited like any allocation, and the save response carries `notice` ("Saved. Allocated 100% to {goal}"), which the form shows. Nothing happens when no such goal is active. Other purposes are never allocated automatically.
 - **FR-12** Editing an allocation asks for an effective-from date (default today) and enforces the ≤100% rule.
 - **FR-12a** Several assets can be selected (row checkboxes, "select all shown") and given one split together. Each asset gets the same percentages of its own value, the split replaces each one's split from the effective date, and the change is all or nothing.
 - **FR-13** Filters: owner, goal, "unallocated only".
@@ -850,7 +851,7 @@ CREATE TABLE import_review_item (
   batch_id INTEGER NOT NULL REFERENCES import_batch(id) ON DELETE CASCADE,
   item_type TEXT NOT NULL CHECK (item_type IN
     ('unmapped_owner','new_holding','link_manual','close','link_successor','merge','demerge',
-     'missing','possible_redemption','value_conflict','classification')),
+     'missing','possible_redemption','value_conflict','classification','backfill_close')),  -- backfill_close added by migration 011
   old_holding_ids TEXT,                             -- JSON array of holding ids
   import_record_ids TEXT,                           -- JSON array
   proposal TEXT NOT NULL,                           -- JSON details shown to the user
@@ -938,6 +939,7 @@ Upload PDF + password  →  1 Validate & hash file  →  2 Extract text (memory)
 | R7 | Nothing explains it | **Mark missing**: keep the last value, set `missing_since`, count as stale | `missing` |
 
 - **Demerger / segregated portfolio:** a holding that is still present but has a **new** ISIN in the same account with a `DEMERGER`/`SEGREGATION`-style description or zero cost → a `demerge` item linking the new holding to the parent (no closing).
+- **Backfill close (FR-36a):** when a statement creates a holding (no existing key, not linked to a manual holding or explained by a link, merge or demerge), the app looks for the earliest **later committed** statement (status `committed`, later `statement_date`) that covers it: one with a record in the same account (`account_hash`), or, for a holding in the owner's own name, one of the same statement family (MF or demat) with a record in that owner's own name. If that statement does not list the holding with units, a `backfill_close` item proposes closing it on that statement's date. The item is approved by default, never blocks commit, and can be rejected (the holding stays active) or given an earlier closing date, which must be after this statement's date. Without it, a fund sold before the later statement would keep its old value in every later month.
 - **Incomplete-statement guard:** if **more than 30%** of in-scope holdings (by count **or** value) are missing, flag the batch *"This statement looks incomplete: check the date range, the PAN, or whether it's the right file."* Commit then requires an explicit *"I understand, import anyway"* (`override_incomplete = 1`).
 
 **Step 8, value conflicts.** If an observation already exists for the holding on `statement_date` with `source='manual'` and a different value → a `value_conflict` item (keep manual / use CAS; default: use CAS).
@@ -952,6 +954,7 @@ Upload PDF + password  →  1 Validate & hash file  →  2 Extract text (memory)
 - Insert `holding_transaction` rows, ignoring duplicates through the UNIQUE constraint.
 - Apply the approved review items:
   - **Close:** `status='closed'`, `closed_date`, value 0 on that date.
+  - **Backfill close:** the holding created by this batch is closed the same way on the chosen date (default: the later statement's date). Revert removes it with the rest of the batch.
   - **Link successor (one → one):** old `status='linked'`, `successor_holding_id`, value 0 on the link date. **Allocations carry over:** every allocation of the old holding in force is ended the day before the link date, and the same goal/pct rows start on the new holding from the link date. If the new holding already has allocations, show both and ask which wins (default: the old holding's).
   - **Merge (many → one):** new pct per goal = Σ(old value × old pct for that goal) ÷ Σ(old values), using each old holding's last value before the merger; anything left over stays unallocated. *Example: A ₹6L 100% Retirement + B ₹4L 100% Child 1 Edu → new holding 60% Retirement, 40% Child 1 Edu.*
   - **Demerge (one → many):** each new holding takes over the parent's allocation percentages.
@@ -970,7 +973,7 @@ Upload PDF + password  →  1 Validate & hash file  →  2 Extract text (memory)
 - **FR-35 Import screen** (menu: *Import*). Upload one or more PDFs, each with its own password field (`type=password`, `autocomplete=off`). A helper text explains where to download each CAS. Batches are processed one at a time.
 - **FR-36 Review screen** per batch:
   - **Header:** format, statement date, investors (name + PAN last 4), totals, warnings.
-  - **Tabs with counts:** *Owners to map* · *New holdings* · *Updates* (old value → new value, change) · *Changes & closures* (close / link / merge / demerge / missing / possible redemption) · *Conflicts* · *Warnings*.
+  - **Tabs with counts:** *Owners to map* · *New holdings* · *Updates* (old value → new value, change) · *Changes & closures* (close / backfill close / link / merge / demerge / missing / possible redemption) · *Conflicts* · *Warnings*.
   - Every item shows the **reason in plain English** (e.g. *"Switch-out of ₹2,00,000 on 12-Oct matched a switch-in to Fund B on the same day"*) and Approve/Reject buttons.
   - "Approve all safe items" approves only `update`, `link_successor` with a pre-approved rule, and `new_holding` with a confident classification. It never approves closes, merges or missing.
   - The **Commit** button stays disabled until there are no `unmapped_owner` items left and no items pending in *Changes & closures* or *Conflicts*. A plain summary of what will happen appears before commit.
@@ -1108,6 +1111,7 @@ Fixtures are synthetic (§12.12). "Self" = PAN-like `ABCDE1234F` → last4 `234F
 | CT-37 | Revert the latest batch | its valuations, transactions and created holdings/accounts removed; closes, links and allocation carry-overs undone; batch `reverted`; dashboard equals the pre-import figures |
 | CT-38 | Try to revert an older batch when a newer one depends on it | refused with a message; restore-from-backup offered |
 | CT-39 | Detailed CAS imported twice for consecutive months with overlapping transactions | no duplicate `holding_transaction` rows |
+| CT-41 | Import a statement, then an older one that lists a fund the newer one does not | a `backfill_close` item, approved by default, closes the fund on the newer statement's date (or a chosen later-than-statement date); today's totals are unchanged and the past includes the fund. Rejecting keeps it active; a statement newer than all others never raises it |
 | CT-40 | "Approve all safe items" | approves only updates, pre-approved links and confident new holdings; closes, merges, missing and conflicts stay pending |
 
 **Performance and robustness**

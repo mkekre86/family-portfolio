@@ -43,11 +43,19 @@ The review page groups the proposed changes into tabs.
 |---|---|---|
 | **New holdings** | Funds or shares not in the app yet | Check the instrument and asset class, then click **Approve**. New holdings start **unallocated**, so give them a goal afterwards |
 | **Updates** | New units, NAV and value for holdings you already have | Usually safe. **Approve all safe items** handles these |
-| **Changes & closures** | Holdings that disappeared from the statement, for example sold or switched | Say whether each one was closed, switched to another fund, or should be marked missing |
+| **Changes & closures** | Holdings that disappeared from the statement, for example sold or switched. When you import an **older** statement, also funds in it that a later statement you already imported doesn't list | Say whether each one was closed, switched to another fund, or should be marked missing. Funds from an older statement are already set to close, see below |
 | **Conflicts** | Something that doesn't add up | Read the explanation and decide |
 | **Warnings** | Things the app noticed but can't fix, such as a blank value on the statement | Read them, then fix by hand if needed |
 
 ![The New holdings tab during a review](images/import-review.png)
+
+### Importing older statements
+
+You can import older statements to fill in your history, in any order. An older statement may list a fund you've since sold. The app adds it, so past months include it. If a later statement you've already imported doesn't list it, the app knows it was gone by then. **Changes & closures** then says, for example: *"Fund X is not in your later statement of 31-Aug-2026, so it was sold or moved by then."*
+
+- It's **approved already**, so the fund closes on that later statement's date. Today's totals don't change.
+- If you know when you sold it, change the **Closing date** to that date and click **Approve**. It must be after the older statement's date.
+- If you still hold it, click **Reject**. The fund stays open.
 
 ## Step 3: Commit
 

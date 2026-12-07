@@ -96,7 +96,7 @@ CREATE TABLE household (
 CREATE TABLE setting (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 -- seeded keys: hybrid_equity_weight=0.5, due_soon_days=45, emergency_months=6,
 --              default_inflation=0.06, education_inflation=0.10,
---              backup_keep=20, lan_mode=0, pin_hash=''
+--              backup_keep=20, lan_mode=0, pin_hash='', cash_update_months=6
 
 CREATE TABLE lookup (                              -- replaces the Excel "Lists" sheet
   id INTEGER PRIMARY KEY,
@@ -166,6 +166,24 @@ CREATE TABLE bank_balance (
   balance_paise INTEGER NOT NULL,
   created_at TEXT NOT NULL,
   UNIQUE (bank_account_id, as_of_date)             -- same date again = update that row
+);
+
+-- FR-3a: cash kept outside banks, one row per place (migration 012).
+CREATE TABLE cash_place (
+  id INTEGER PRIMARY KEY,
+  owner_member_id INTEGER NOT NULL REFERENCES member(id),
+  location TEXT NOT NULL,                          -- e.g. "Home safe", "Wallet"
+  notes TEXT,
+  is_active INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+);
+CREATE TABLE cash_balance (
+  id INTEGER PRIMARY KEY,
+  cash_place_id INTEGER NOT NULL REFERENCES cash_place(id),
+  as_of_date TEXT NOT NULL,
+  balance_paise INTEGER NOT NULL,
+  created_at TEXT NOT NULL,
+  UNIQUE (cash_place_id, as_of_date)
 );
 ```
 
@@ -245,7 +263,7 @@ CREATE TABLE goal (
 
 CREATE TABLE allocation (
   id INTEGER PRIMARY KEY,
-  asset_kind TEXT NOT NULL CHECK (asset_kind IN ('bank_account','holding')),
+  asset_kind TEXT NOT NULL CHECK (asset_kind IN ('bank_account','holding','cash_place')),
   asset_id INTEGER NOT NULL,                       -- FK enforced in the app layer by asset_kind
   goal_id INTEGER NOT NULL REFERENCES goal(id),
   pct REAL NOT NULL CHECK (pct > 0 AND pct <= 1),
@@ -415,7 +433,8 @@ CREATE TABLE snapshot_summary (
   emergency_target_paise INTEGER, emergency_earmarked_paise INTEGER,
   term_cover_paise INTEGER, health_cover_paise INTEGER,
   equity_pct REAL,
-  stale_value_paise INTEGER                        -- value from observations older than 90 days
+  stale_value_paise INTEGER,                       -- value from observations older than 90 days
+  cash_in_hand_paise INTEGER                       -- FR-3a; NULL in snapshots taken before migration 012
 );
 
 CREATE TABLE snapshot_goal (
@@ -464,8 +483,9 @@ All calculations run for a given **as-of date D** (default today) and use observ
 ### 6.1 Values
 - `holding_value(h, D)` = `value_paise` of the latest `holding_valuation` for h with `as_of_date ≤ D`, else 0. For `units_price` mode, `value = round(units × price × 100)` is computed when the row is saved.
 - `bank_value(a, D)` = the latest `bank_balance` on or before D, else 0.
+- `cash_value(c, D)` = the latest `cash_balance` on or before D, else 0, for active cash places.
 - `liability_value(l, D)` = the latest `liability_balance` on or before D, else 0.
-- **Stale flag:** the latest observation is more than 90 days older than D. The UI highlights stale rows, and the stale total appears on the dashboard.
+- **Stale flag:** the latest observation is more than 90 days older than D. Cash in hand is never stale; it has its own reminder (FR-40a). The UI highlights stale rows, and the stale total appears on the dashboard.
 
 ### 6.2 Allocation and earmarking
 - `alloc_pct(asset, goal, D)` = the `pct` of the allocation row in force on D (`effective_from ≤ D` and (`effective_to` is NULL or `≥ D`)).
@@ -514,7 +534,7 @@ The horizon says how far away a goal is. It is worked out, never chosen, by `goa
 > **v1.1 (optional):** a "with step-up" toggle that projects SIPs growing by `annual_stepup_pct`. Off by default, so results match Excel.
 
 ### 6.4 Dashboard metrics (as of D)
-Bank total · Investments total · Liabilities total · Gross assets · **Net worth = gross assets − liabilities** · Earmarked · Unallocated · Active monthly SIPs · Annual commitments and the monthly sinking-fund amount (÷12) · Saved for annual commitments (`sinking_fund_balance_paise`: bank accounts with purpose "Annual Commitments"), shown with the % funded of the first active goal in `annual_commitments` mode (`annual_commitments_goal_funded_pct`, null if none) · Emergency target vs earmarked · Term cover (sum of Term Life) · Health cover (sum of policy types starting "Health") · Next insurance due date (the earliest `next_due_date ≥ D`) · Counts of goals per status · Breakdowns by owner and by asset class (bank balances count as Cash).
+Bank total · Cash in hand (sum of `cash_value`) · Investments total · Liabilities total · Gross assets (bank + cash in hand + investments) · **Net worth = gross assets − liabilities** · Earmarked · Unallocated · Active monthly SIPs · Annual commitments and the monthly sinking-fund amount (÷12) · Saved for annual commitments (`sinking_fund_balance_paise`: bank accounts with purpose "Annual Commitments"), shown with the % funded of the first active goal in `annual_commitments` mode (`annual_commitments_goal_funded_pct`, null if none) · Emergency target vs earmarked · Term cover (sum of Term Life) · Health cover (sum of policy types starting "Health") · Next insurance due date (the earliest `next_due_date ≥ D`) · Counts of goals per status · Breakdowns by owner and by asset class (bank balances and cash in hand count as Cash).
 
 ### 6.5 Alerts (computed on load)
 - Insurance due within `due_soon_days` (45), or overdue
@@ -523,6 +543,7 @@ Bank total · Investments total · Liabilities total · Gross assets · **Net wo
 - A goal's `target_year − Y ≤ 3` and `actual_equity_pct > 0.2` (glide-path reminder)
 - No values saved in the last 31 days (this month's Journey may be out of date)
 - Stale values present
+- FR-40a: an active cash place with no amount ("Cash at {place} has no amount yet"), or last counted `cash_update_months` (6) or more months before D ("Cash at {place} was last counted on {date}…"). Due on the same day of the month, or the month's last day when it is shorter
 - Nominee missing on any bank or investment account
 - A bank account or active holding matures within `due_soon_days` ("Maturing soon"), or has matured and still holds a value ("Matured: renew it or close it"). The date never rolls forward by itself
 - A bank account with purpose "Annual Commitments" holds a value but has no allocation to any active goal in `annual_commitments` mode (only when such a goal exists): "… holds money for annual commitments but is not allocated to the {goal} goal"
@@ -539,6 +560,7 @@ Priority: **P1** = MVP, must ship · **P2** = next · **P3** = later
 
 ### 7.2 Record keeping (P1)
 - **FR-3** Create, read, update and soft-delete screens for: Members, Bank Accounts, Investment Accounts, Holdings, Goals, SIPs, Insurance, Commitments, Liabilities, Lookups.
+- **FR-3a Cash in hand:** an Accounts → Cash tab lists each place cash is kept (owner, *Kept at*, notes, active) with its latest amount. **Count** records a dated amount; Update Values lists cash places as rows with a Cash badge. Cash in hand counts towards gross assets, the Cash asset class and the Cash in hand tile (shown once a place exists), and can be allocated to goals (`asset_kind = 'cash_place'`, shown as "Cash - {place}"). Deactivated places drop out of every total.
 - **FR-4** Dropdowns come from the `lookup` table and from entity lists (members, goals, accounts).
 - **FR-5** Validation: required fields, last4 = up to 4 characters, rates between 0% and 50%, `debit_day` 1–31, dates are valid, money is ≥ 0. Errors show inline next to the field.
 - **FR-6** A member, goal or account cannot be deleted while active records reference it. The UI offers "deactivate" instead.
@@ -665,8 +687,9 @@ All money in requests and responses is in **paise (integers)**. The UI converts.
 | `GET/POST/PUT/DELETE /members[/:id]` | Members |
 | `GET/POST/PUT/DELETE /bank-accounts[/:id]` | Bank accounts |
 | `POST /bank-accounts/:id/balances` · `GET .../balances` | Balance observations |
+| `GET/POST/PUT/DELETE /cash-places[/:id]` · `POST/GET /cash-places/:id/balances` | FR-3a cash in hand, same pattern as bank accounts |
 | `.../investment-accounts`, `.../holdings`, `.../liabilities` | Same pattern; `POST /holdings/:id/valuations`, `POST /holdings/:id/close` |
-| `POST /observations/bulk` | FR-8: `{asOfDate, bank:[{id,balance}], holdings:[{id,units,price,value}], liabilities:[{id,outstanding}]}`, in one transaction |
+| `POST /observations/bulk` | FR-8: `{asOfDate, bank:[{id,balance}], cash:[{id,balance}], holdings:[{id,units,price,value}], liabilities:[{id,outstanding}]}`, in one transaction |
 | `GET/POST/PUT/DELETE /goals[/:id]` | Goals. `tier` is set by the server from §6.3b |
 | `GET /goals/horizon?cost_mode=&target_year=` | §6.3b for a goal being edited: `{key, label, years_left, suggested_equity_pct, suggested_return}` |
 | `GET /allocations?asOf=` · `PUT /allocations/:assetKind/:assetId` | Body `{effectiveFrom, splits:[{goalId,pct}]}`; replaces the splits in force |
@@ -981,6 +1004,7 @@ Upload PDF + password  →  1 Validate & hash file  →  2 Extract text (memory)
 - **FR-38 Mappings in Settings:** view and edit `owner_map` (showing account last4/provider, never the hash) and `isin_map`. Add an ISIN change by hand.
 - **FR-39 Holdings screen:** badges for *Imported* / *Manual*, *Missing since {date}*, *Linked → {successor}*. Filter: "Missing only".
 - **FR-40 Dashboard alerts:** *"{n} holdings missing from latest statements"*, *"{n} new holdings not allocated to a goal"*, *"Last CAS import {n} days ago"* (shown after 45 days).
+- **FR-40a Cash reminder:** Settings → *Remind me to count cash every (months)* (`cash_update_months`, whole number 1–60, default 6). Update Values marks a cash row *count due* when the reminder applies (§6.5).
 
 ### 12.10 Typical scenarios (user journeys)
 
@@ -1042,6 +1066,7 @@ Use a fixed date of **D = 2026-11-10** in tests.
 | AT-10 | Phone width 375 px | every screen usable with no page-level horizontal scroll; Update Values shows stacked cards |
 | AT-11 | Fresh install | setup wizard runs; after it, it never shows again |
 | AT-12 | Export JSON → restore into an empty database | identical row counts and dashboard figures |
+| AT-13 | Add *Home safe* and *Wallet* under Accounts → Cash, count them, allocate half of one | both appear on Update Values; Cash in hand, Gross assets and the Cash asset class include them; earmarked rises by half. 6 months after a count the Dashboard shows the cash alert; set the reminder to 12 months and it goes |
 
 
 ### 13.2 CAS import (P2)

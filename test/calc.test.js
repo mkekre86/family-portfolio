@@ -216,3 +216,11 @@ test('FR-18 goal metrics carry the horizon, and the snapshot tier matches it', (
   assert.equal(m.horizon, 'Medium term');
   assert.equal(m.tier, 'Medium term');
 });
+
+test('FR-40a addMonths clamps to the last day, and cash is due on the anniversary', () => {
+  assert.equal(calc.addMonths('2026-08-31', 6), '2027-02-28');
+  assert.equal(calc.addMonths('2026-01-15', 12), '2027-01-15');
+  assert.equal(calc.cashUpdateDue(null, '2026-01-01', 6), true);
+  assert.equal(calc.cashUpdateDue('2026-01-15', '2026-07-14', 6), false);
+  assert.equal(calc.cashUpdateDue('2026-01-15', '2026-07-15', 6), true);
+});

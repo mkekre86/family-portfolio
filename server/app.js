@@ -35,6 +35,7 @@ export function createApp(ctx) {
   api.use('/household', householdRouter(ctx));
   api.use('/members', entities.membersRouter(ctx));
   api.use('/bank-accounts', entities.bankAccountsRouter(ctx));
+  api.use('/cash-places', entities.cashPlacesRouter(ctx));
   api.use('/investment-accounts', entities.investmentAccountsRouter(ctx));
   api.use('/holdings', entities.holdingsRouter(ctx));
   api.use('/liabilities', entities.liabilitiesRouter(ctx));

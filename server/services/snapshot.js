@@ -38,11 +38,11 @@ function insertRows(db, { id, month, asOfDate, frozen, label }) {
   db.prepare(`INSERT INTO snapshot_summary (snapshot_id, bank_total_paise, investments_total_paise, liabilities_total_paise,
       gross_assets_paise, net_worth_paise, earmarked_paise, unallocated_paise, monthly_sip_paise, annual_commitments_paise,
       emergency_target_paise, emergency_earmarked_paise, term_cover_paise, health_cover_paise, equity_pct, stale_value_paise,
-      monthly_income_paise, monthly_expense_paise, savings_rate)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(snapshotId, s.bank_total_paise, s.investments_total_paise, s.liabilities_total_paise,
+      monthly_income_paise, monthly_expense_paise, savings_rate, cash_in_hand_paise)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(snapshotId, s.bank_total_paise, s.investments_total_paise, s.liabilities_total_paise,
     s.gross_assets_paise, s.net_worth_paise, s.earmarked_paise, s.unallocated_paise, s.monthly_sip_paise, s.annual_commitments_paise,
     s.emergency_target_paise, s.emergency_earmarked_paise, s.term_cover_paise, s.health_cover_paise, s.equity_pct, s.stale_value_paise,
-    cash.income, cash.expense, cash.rate);
+    cash.income, cash.expense, cash.rate, s.cash_in_hand_paise);
 
   const insertGoal = db.prepare(`INSERT INTO snapshot_goal (snapshot_id, goal_id, goal_name, tier, cost_today_paise, target_year,
       inflation_rate, expected_return, target_equity_pct, years_left, inflated_target_paise, earmarked_paise, funded_pct,

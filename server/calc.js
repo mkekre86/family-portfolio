@@ -16,6 +16,17 @@ const toUtc = (iso) => Date.parse(`${iso}T00:00:00Z`);
 export const daysBetween = (from, to) => Math.round((toUtc(to) - toUtc(from)) / MS_PER_DAY);
 export const addDays = (iso, n) => new Date(toUtc(iso) + n * MS_PER_DAY).toISOString().slice(0, 10);
 export const yearOf = (iso) => Number(iso.slice(0, 4));
+/** Same day n months later, or the month's last day when it is shorter: 31-Aug + 6 months is 28/29-Feb. */
+export function addMonths(iso, n) {
+  const [y, m, d] = iso.split('-').map(Number);
+  const total = y * 12 + (m - 1) + n;
+  const year = Math.floor(total / 12);
+  const month = total % 12;
+  const last = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  return `${year}-${String(month + 1).padStart(2, '0')}-${String(Math.min(d, last)).padStart(2, '0')}`;
+}
+/** FR-40a: cash in hand is due a count once `months` have passed since it was last entered. */
+export const cashUpdateDue = (observed, D, months) => observed == null || addMonths(observed, months) <= D;
 export const displayDate = (iso) => `${iso.slice(8, 10)}-${MONTHS[Number(iso.slice(5, 7)) - 1]}-${iso.slice(0, 4)}`;
 
 /**
@@ -175,16 +186,18 @@ export function goalMetrics(goal, { earmarked, equityEarmarked, currentSip, cost
 }
 
 /** Valuations resolved to a date, with staleness. Every observation is `{as_of_date, value_paise}`. */
-function resolveAssets({ banks, holdings }, D) {
+function resolveAssets({ banks, holdings, cashPlaces = [] }, D) {
   const assets = [];
   const push = (kind, row, assetClass) => {
     const obs = latestOnOrBefore(row.observations, D);
     const value = obs ? obs.value_paise : 0;
-    const stale = value > 0 && (isStale(obs.as_of_date, D) || Boolean(row.missing_since));
+    // Cash follows its own reminder period (FR-40a), not the 90-day rule.
+    const stale = kind !== 'cash_place' && value > 0 && (isStale(obs.as_of_date, D) || Boolean(row.missing_since));
     assets.push({ kind, id: row.id, row, value, observed: obs?.as_of_date ?? null, stale, assetClass });
   };
   for (const b of banks) push('bank_account', b, 'Cash'); // Bank balances count as Cash (§6.4).
   for (const h of holdings) push('holding', h, h.asset_class);
+  for (const c of cashPlaces) push('cash_place', c, 'Cash'); // Cash in hand (FR-3a) also counts as Cash.
   return assets;
 }
 
@@ -240,7 +253,8 @@ export function computeDashboard(data, D) {
   const sumAssets = (kind) => assets.filter((a) => a.kind === kind).reduce((s, a) => s + a.value, 0);
   const bankTotal = sumAssets('bank_account');
   const investmentsTotal = sumAssets('holding');
-  const grossAssets = bankTotal + investmentsTotal;
+  const cashInHand = sumAssets('cash_place');
+  const grossAssets = bankTotal + investmentsTotal + cashInHand;
   const liabilitiesResolved = data.liabilities.map((l) => {
     const obs = latestOnOrBefore(l.observations, D);
     return { row: l, value: obs ? obs.value_paise : 0, observed: obs?.as_of_date ?? null };
@@ -276,6 +290,8 @@ export function computeDashboard(data, D) {
   const summary = {
     bank_total_paise: bankTotal,
     investments_total_paise: investmentsTotal,
+    cash_in_hand_paise: cashInHand,
+    cash_place_count: assets.filter((a) => a.kind === 'cash_place').length,
     liabilities_total_paise: liabilitiesTotal,
     gross_assets_paise: grossAssets,
     net_worth_paise: grossAssets - liabilitiesTotal,
@@ -358,6 +374,15 @@ function computeAlerts({ data, D, year, dueSoonDays, assets, activeGoals, staleV
     add('values_overdue', `No values updated since ${displayDate(data.lastValueDate)}, so this month's Journey may be out of date`);
   }
   if (staleValue > 0) add('stale_values', 'Some values have not been updated in over 90 days');
+
+  // FR-40a: cash in hand is counted by hand, so remind once the household's chosen period has passed.
+  const cashMonths = Number(data.settings.cash_update_months) || 6;
+  for (const a of assets.filter((x) => x.kind === 'cash_place')) {
+    if (!a.observed) add('cash_not_entered', `Cash at ${a.row.location} has no amount yet. Enter it on Update Values`);
+    else if (cashUpdateDue(a.observed, D, cashMonths)) {
+      add('cash_update_due', `Cash at ${a.row.location} was last counted on ${displayDate(a.observed)}, ${cashMonths} or more months ago. Count it and update it on Update Values`);
+    }
+  }
 
   const noNominee = [...data.banks, ...data.investmentAccounts].filter((a) => a.nominee_registered === 0).length;
   if (noNominee) add('nominee_missing', `Nominee missing on ${noNominee} account${noNominee > 1 ? 's' : ''}`);

@@ -27,7 +27,7 @@ export async function renderSnapshot(el, id) {
 const METRIC_LABELS = {
   bank_total_paise: 'Bank total', investments_total_paise: 'Investments', liabilities_total_paise: 'Liabilities', gross_assets_paise: 'Gross assets', net_worth_paise: 'Net worth',
   earmarked_paise: 'Earmarked', unallocated_paise: 'Unallocated', monthly_sip_paise: 'Monthly SIPs', annual_commitments_paise: 'Annual commitments', emergency_target_paise: 'Emergency target',
-  emergency_earmarked_paise: 'Emergency earmarked', term_cover_paise: 'Term cover', health_cover_paise: 'Health cover', equity_pct: 'Equity share', stale_value_paise: 'Stale values',
+  emergency_earmarked_paise: 'Emergency earmarked', term_cover_paise: 'Term cover', health_cover_paise: 'Health cover', equity_pct: 'Equity share', stale_value_paise: 'Stale values', cash_in_hand_paise: 'Cash in hand',
   inflated_target_paise: 'Target', funded_pct: 'Funded', projected_paise: 'Projected', gap_paise: 'Gap', sip_needed_paise: 'SIP needed', current_sip_paise: 'Current SIP', actual_equity_pct: 'Equity',
 };
 const isPct = (metric) => metric.endsWith('_pct');

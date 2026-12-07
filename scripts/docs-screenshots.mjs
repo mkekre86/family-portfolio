@@ -174,6 +174,9 @@ async function main() {
   await js(`__set('bank_name', 'HDFC Bank'); __set('account_type', 'Fixed Deposit'); __set('purpose', 'Emergency'); __set('account_last4', '4321');`);
   await shot('accounts-bank-add');
   await closeDialog();
+  await js(`__click('Cash');`);
+  await waitFor(`__byText('Add Cash')`);
+  await shot('accounts-cash');
   await js(`__click('Investment');`);
   await waitFor(`__byText('Add Investment Account')`);
   await shot('accounts-investment');

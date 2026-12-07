@@ -10,6 +10,13 @@ export function saveBankBalance(db, accountId, date, paise) {
   audit(db, 'bank_balance', accountId, 'update', { [date]: [null, paise] });
 }
 
+export function saveCashBalance(db, placeId, date, paise) {
+  db.prepare(`INSERT INTO cash_balance (cash_place_id, as_of_date, balance_paise, created_at) VALUES (?, ?, ?, ?)
+    ON CONFLICT (cash_place_id, as_of_date) DO UPDATE SET balance_paise = excluded.balance_paise, created_at = excluded.created_at`)
+    .run(placeId, date, paise, nowIso());
+  audit(db, 'cash_balance', placeId, 'update', { [date]: [null, paise] });
+}
+
 export function saveLiabilityBalance(db, liabilityId, date, paise) {
   db.prepare(`INSERT INTO liability_balance (liability_id, as_of_date, outstanding_paise, created_at) VALUES (?, ?, ?, ?)
     ON CONFLICT (liability_id, as_of_date) DO UPDATE SET outstanding_paise = excluded.outstanding_paise, created_at = excluded.created_at`)

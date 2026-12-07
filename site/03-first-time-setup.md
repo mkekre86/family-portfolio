@@ -53,6 +53,7 @@ Open **Settings** in the left menu.
 | Education inflation % | Education costs usually rise faster | higher than default |
 | Hybrid funds: equity share % | How much of a hybrid fund counts as equity | 50% |
 | Backups to keep | How many automatic backups to keep | 20 |
+| Remind me to count cash every (months) | How long cash in hand can go uncounted before the Dashboard reminds you | 6 |
 
 ![Settings, Household tab](images/settings-household.png)
 

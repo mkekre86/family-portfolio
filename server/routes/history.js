@@ -117,7 +117,7 @@ export function journeyRouter(ctx) {
 
 const SUMMARY_METRICS = ['bank_total_paise', 'investments_total_paise', 'liabilities_total_paise', 'gross_assets_paise',
   'net_worth_paise', 'earmarked_paise', 'unallocated_paise', 'monthly_sip_paise', 'annual_commitments_paise',
-  'emergency_target_paise', 'emergency_earmarked_paise', 'term_cover_paise', 'health_cover_paise', 'equity_pct', 'stale_value_paise'];
+  'emergency_target_paise', 'emergency_earmarked_paise', 'term_cover_paise', 'health_cover_paise', 'equity_pct', 'stale_value_paise', 'cash_in_hand_paise'];
 const GOAL_METRICS = ['inflated_target_paise', 'earmarked_paise', 'funded_pct', 'projected_paise', 'gap_paise', 'sip_needed_paise', 'current_sip_paise', 'actual_equity_pct'];
 
 export function compareRouter(ctx) {

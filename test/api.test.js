@@ -27,7 +27,7 @@ test('AT-11 setup wizard runs once', () => withApp(async (app) => {
 test('health reports version and schema', () => withApp(async (app) => {
   const h = await must(app.get('/health'));
   assert.equal(h.status, 'ok');
-  assert.equal(h.schemaVersion, 11);
+  assert.equal(h.schemaVersion, 12);
 }));
 
 test('AT-2 units × NAV through the API, 100% earmarked', () => withApp(async (app) => {
@@ -492,4 +492,56 @@ test('FR-18 the horizon endpoint suggests equity and return for the goal form', 
   assert.equal((await must(app.get('/goals/horizon?cost_mode=emergency_months'))).label, 'Safety');
   const s = await must(app.get('/goals/horizon?cost_mode=annual_commitments'));
   assert.equal(s.label, 'Yearly bills');
+}));
+
+test('FR-3a cash in hand: several places, dated amounts, counted in assets and allocatable', () => withApp(async (app) => {
+  const self = memberId(app, 'Self');
+  const safe = await must(app.post('/cash-places', { owner_member_id: self, location: 'Home safe' }));
+  const wallet = await must(app.post('/cash-places', { owner_member_id: self, location: 'Wallet' }));
+  assert.equal((await app.post('/cash-places', { owner_member_id: self, location: '' })).status, 400);
+
+  await must(app.post(`/cash-places/${safe.id}/balances`, { asOfDate: '2026-06-01', balance: 5000000 }));
+  // Update Values lists cash with its last amount and saves it like a bank balance.
+  const grid = await must(app.get(`/observations/grid?asOf=${D}`));
+  assert.deepEqual(grid.cash.map((c) => [c.name, c.last_paise]), [['Home safe', 5000000], ['Wallet', null]]);
+  await must(app.post('/observations/bulk', { asOfDate: D, cash: [{ id: wallet.id, balance: 300000 }] }));
+  await must(app.post('/observations/bulk', { asOfDate: D, cash: [{ id: safe.id, balance: 4000000 }] }));
+
+  const d = await dashboard(app, D);
+  assert.equal(d.summary.cash_in_hand_paise, 4300000);
+  assert.equal(d.summary.gross_assets_paise, 4300000);
+  assert.equal(d.summary.stale_value_paise, 0);
+  assert.equal(d.breakdowns.asset_class.find((b) => b.key === 'Cash').value_paise, 4300000);
+  // An earlier date still uses the earlier amount.
+  assert.equal((await dashboard(app, '2026-07-01')).summary.cash_in_hand_paise, 5000000);
+
+  const list = await must(app.get('/cash-places'));
+  assert.deepEqual(list.map((c) => [c.location, c.latest_paise, c.latest_date]), [['Home safe', 4000000, D], ['Wallet', 300000, D]]);
+
+  const goal = await addGoal(app, 'Holiday');
+  await must(app.put(`/allocations/cash_place/${safe.id}`, { effectiveFrom: D, splits: [{ goalId: goal.id, pct: 0.5 }] }));
+  const after = await dashboard(app, D);
+  assert.equal(after.summary.earmarked_paise, 2000000);
+  assert.ok((await must(app.get(`/allocations?asOf=${D}`))).assets.some((a) => a.asset_kind === 'cash_place' && a.name === 'Cash - Wallet'));
+
+  // A place that is no longer used drops out of the totals.
+  await must(app.put(`/cash-places/${wallet.id}`, { is_active: 0 }));
+  assert.equal((await dashboard(app, D)).summary.cash_in_hand_paise, 4000000);
+}));
+
+test('FR-40a cash in hand is flagged once the reminder period passes, and the period is a setting', () => withApp(async (app) => {
+  const self = memberId(app, 'Self');
+  const place = await must(app.post('/cash-places', { owner_member_id: self, location: 'Home safe' }));
+  const types = async (asOf) => (await dashboard(app, asOf)).alerts.map((a) => a.type);
+  assert.ok((await types(D)).includes('cash_not_entered'));
+
+  await must(app.post(`/cash-places/${place.id}/balances`, { asOfDate: '2026-05-10', balance: 100000 }));
+  assert.ok(!(await types('2026-11-09')).includes('cash_update_due'));
+  assert.ok((await types('2026-11-10')).includes('cash_update_due'));
+  assert.equal((await must(app.get('/observations/grid?asOf=2026-11-10'))).cash[0].due, true);
+
+  await must(app.put('/settings', { cash_update_months: 12 }));
+  assert.ok(!(await types('2026-11-10')).includes('cash_update_due'));
+  assert.equal((await app.put('/settings', { cash_update_months: 0 })).status, 400);
+  assert.equal((await app.put('/settings', { cash_update_months: 1.5 })).status, 400);
 }));

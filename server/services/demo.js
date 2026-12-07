@@ -2,7 +2,7 @@
 import { addDays, valueFromUnits } from '../calc.js';
 import { nowIso, todayIso } from '../http.js';
 import { insertStarterGoals } from '../routes/system.js';
-import { saveBankBalance, saveLiabilityBalance } from './observations.js';
+import { saveBankBalance, saveCashBalance, saveLiabilityBalance } from './observations.js';
 import { fillMissingMonths } from './snapshot.js';
 
 const RUPEE = 100;
@@ -51,6 +51,14 @@ export async function seedDemo(db) {
     const index = holding(spouseMf, spouse, 'Index Fund / ETF', 'Sample Nifty 50 Index Fund', 'Equity', 'units_price');
     const hybrid = holding(selfMf, self, 'Hybrid MF', 'Demo Balanced Advantage Fund', 'Hybrid', 'units_price');
     const epfH = holding(epf, self, 'EPF', 'EPF balance', 'Debt', 'manual');
+
+    // Cash in hand (FR-3a): the safe was last counted 7 months ago, so its reminder (FR-40a) shows.
+    const cashPlace = (owner, location) => insert('cash_place', { owner_member_id: owner, location, ...ts });
+    const safe = cashPlace(self, 'Home safe');
+    const wallet = cashPlace(spouse, 'Wallet');
+    saveCashBalance(db, safe, dates[0], 40000 * RUPEE);
+    saveCashBalance(db, safe, addDays(today, -210), 50000 * RUPEE);
+    saveCashBalance(db, wallet, today, 8000 * RUPEE);
 
     const loan = insert('liability', { owner_member_id: self, liability_type: 'Home Loan', lender: 'Sample Bank', interest_rate: 0.085, emi_paise: 45000 * RUPEE, ...ts });
 

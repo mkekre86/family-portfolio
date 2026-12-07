@@ -66,3 +66,17 @@ test('011 keeps every review item and accepts the backfill_close type', () => {
   add('backfill_close');
   assert.throws(() => add('something_else'), /CHECK/);
 });
+
+test('012 keeps every allocation and lets cash places be allocated', () => {
+  const db = databaseAt(11);
+  db.addBank('Household');
+  db.prepare("INSERT INTO goal (id, name, tier, priority, created_at, updated_at) VALUES (1, 'G', 'Short term', 'Must-have', 'x', 'x')").run();
+  const add = (kind) => db.prepare("INSERT INTO allocation (asset_kind, asset_id, goal_id, pct, effective_from, created_at) VALUES (?, 1, 1, 1, '2026-01-01', 'x')").run(kind);
+  add('bank_account');
+  assert.throws(() => add('cash_place'), /CHECK/);
+  run(db, files.find((f) => f.startsWith('012_')));
+  assert.deepEqual(db.prepare('SELECT asset_kind, pct FROM allocation').all(), [{ asset_kind: 'bank_account', pct: 1 }]);
+  add('cash_place');
+  assert.throws(() => add('loan'), /CHECK/);
+  assert.equal(db.prepare("SELECT value FROM setting WHERE key = 'cash_update_months'").get()?.value, '6');
+});

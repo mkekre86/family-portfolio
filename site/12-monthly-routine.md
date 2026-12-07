@@ -11,7 +11,7 @@ Once you're set up, this is all it takes: about 15 minutes a month.
 
 ## Every month
 
-1. **Update values:** enter what changed on [Update Values](08-enter-values.md), or [import](09-import-statements.md) this month's CAS.
+1. **Update values:** enter what changed on [Update Values](08-enter-values.md), or [import](09-import-statements.md) this month's CAS. Count your cash in hand when the Dashboard reminds you.
 2. **Read the alerts** on the [Dashboard](10-dashboard.md) and act on anything due.
 3. **Give new money a goal:** on [Allocations](06-allocate-money.md), tick **Unallocated only**.
 4. **Log cash flow:** add this month's income and spending under Cash Commitments → [Cash flow](07-cash-commitments.md#cash-flow).

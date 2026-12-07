@@ -1,4 +1,4 @@
-// Accounts: bank, investment, holdings and liabilities tabs (FR-3, FR-39).
+// Accounts: bank, cash, investment, holdings and liabilities tabs (FR-3, FR-3a, FR-39).
 import { activeBadge, api, crudSection, fmt, formDialog, guard, h, loadChoices, tabs, todayIso, toast, yesNo } from '../lib.js';
 
 const noteField = { name: 'notes', label: 'Notes', type: 'textarea' };
@@ -40,6 +40,32 @@ const bank = (el, c) => crudSection(el, {
     { name: 'nominee_registered', label: 'Nominee registered', type: 'triState' },
     { name: 'nominee_name', label: 'Nominee name' }, activeField, noteField,
   ],
+});
+
+// FR-3a: each place cash is kept is its own row, so the Dashboard can say where it is.
+const cash = (el, c) => crudSection(el, {
+  title: 'Cash', endpoint: '/cash-places', deactivate: { is_active: 0 }, defaults: { is_active: 1 },
+  columns: [
+    { label: 'Kept at', value: (r) => [r.location, ' ', activeBadge(r.is_active)] }, { label: 'Owner', value: (r) => r.owner_name },
+    { label: 'Notes', value: (r) => r.notes ?? '' }, { label: 'Latest amount', num: true, value: latest },
+  ],
+  fields: () => [
+    { name: 'owner_member_id', label: 'Owner', type: 'select', numeric: true, required: true, options: c.members },
+    { name: 'location', label: 'Kept at', required: true, max: 80, hint: 'e.g. Home safe, Wallet, Bank locker' },
+    activeField, noteField,
+  ],
+  extra: (r, reload) => (r.is_active ? h('button', { onclick: () => formDialog({
+    title: `Count cash at ${r.location}`, intro: 'Enter what is there today. Earlier amounts are kept.',
+    fields: [
+      { name: 'asOfDate', label: 'Counted on', type: 'date', required: true, defaultValue: todayIso() },
+      { name: 'balance', label: 'Amount (₹)', type: 'money', required: true },
+    ],
+    submit: async (v) => {
+      await api(`/cash-places/${r.id}/balances`, { method: 'POST', body: v });
+      toast('Saved');
+      await reload();
+    },
+  }) }, 'Count') : null),
 });
 
 const investment = (el, c) => crudSection(el, {
@@ -115,8 +141,8 @@ const liabilities = (el, c) => crudSection(el, {
 export async function renderAccounts(el) {
   const c = await loadChoices();
   const panel = h('div', {});
-  const views = { bank, investment, holdings, liabilities };
-  const bar = tabs([{ id: 'bank', label: 'Bank' }, { id: 'investment', label: 'Investment' }, { id: 'holdings', label: 'Holdings' }, { id: 'liabilities', label: 'Liabilities' }],
+  const views = { bank, cash, investment, holdings, liabilities };
+  const bar = tabs([{ id: 'bank', label: 'Bank' }, { id: 'cash', label: 'Cash' }, { id: 'investment', label: 'Investment' }, { id: 'holdings', label: 'Holdings' }, { id: 'liabilities', label: 'Liabilities' }],
     (id) => guard(() => views[id](panel, c)));
   el.append(h('h1', {}, 'Accounts'), bar.el, panel);
   bar.select('bank');

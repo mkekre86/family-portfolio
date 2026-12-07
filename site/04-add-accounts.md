@@ -7,11 +7,12 @@ nav_order: 5
 
 [← First-time setup](03-first-time-setup.md) · Next: [Set your goals →](05-set-goals.md)
 
-Open **Accounts** in the left menu. It has four tabs:
+Open **Accounts** in the left menu. It has five tabs:
 
 | Tab | What goes here |
 |---|---|
 | **Bank** | Savings, salary and current accounts, FDs and RDs |
+| **Cash** | Cash you keep outside a bank, one row for each place it's kept |
 | **Investment** | Where investments are held: a demat account, an AMC folio, a broker, EPF, PPF or NPS |
 | **Holdings** | What's inside those accounts: each fund, share, bond or EPF balance |
 | **Liabilities** | Loans: home, car, personal and credit card |
@@ -35,6 +36,22 @@ Click **Add Bank Account** and fill in:
 Your accounts then appear in a list. Elsewhere in the app, each account appears as **Owner - Bank - Type - Purpose - ••last 4**, so similar accounts are easy to tell apart.
 
 ![The list of bank accounts](images/accounts-bank.png)
+
+## Cash in hand
+
+Cash at home or in a wallet is part of what you own, so it belongs in the app. Open the **Cash** tab and click **Add Cash** once for each place you keep it:
+
+- **Owner:** whose cash it is.
+- **Kept at:** where it is, for example *Home safe*, *Wallet* or *Bank locker*. This is the name you'll see everywhere else.
+- **Notes:** anything else worth remembering.
+
+Then click **Count** on the row and enter the amount and the date you counted it. You can also enter new amounts on [Update Values](08-enter-values.md) with everything else.
+
+![The list of places cash is kept](images/accounts-cash.png)
+
+Cash counts towards **Gross assets** and **Net worth**, appears in the **Cash in hand** tile on the Dashboard and counts as Cash in the asset mix. You can allocate it to a goal on [Allocations](06-allocate-money.md), like a bank account.
+
+Cash changes without a statement, so the app reminds you to count it. If a place hasn't been counted for **6 months**, the Dashboard shows an alert. To change how often, go to **Settings** and set **Remind me to count cash every (months)**.
 
 ## Investment accounts
 
@@ -76,4 +93,5 @@ Click **Add Liability** and enter the type, lender, rate, EMI and dates. You'll 
 
 - **A fund you sold or redeemed:** use **Close** on the holding. Its history is kept, so past months stay correct.
 - **A bank account you closed:** edit it and untick **Active**.
+- **A place you no longer keep cash:** enter an amount of 0 if the cash moved elsewhere, then edit it and untick **Active**.
 - **Delete** is only for mistakes. The app won't delete something that has history, and offers to deactivate it instead.

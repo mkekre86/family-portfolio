@@ -15,6 +15,7 @@ const EDITABLE_SETTINGS = {
   default_inflation: (n) => n >= 0 && n <= 0.5,
   education_inflation: (n) => n >= 0 && n <= 0.5,
   backup_keep: (n) => Number.isInteger(n) && n >= 1 && n <= 500,
+  cash_update_months: (n) => Number.isInteger(n) && n >= 1 && n <= 60,
 };
 const FIXED_ASSET_CLASSES = ['Equity', 'Hybrid', 'Cash'];
 const RUPEE = 100;

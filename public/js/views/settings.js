@@ -11,6 +11,7 @@ async function household(panel) {
     { name: 'hybrid_equity_weight', label: 'Hybrid funds: equity share %', type: 'pct' }, { name: 'due_soon_days', label: 'Due-soon window (days)', type: 'number' },
     { name: 'emergency_months', label: 'Emergency fund (months)', type: 'number' }, { name: 'default_inflation', label: 'Default inflation %', type: 'pct' },
     { name: 'education_inflation', label: 'Education inflation %', type: 'pct' }, { name: 'backup_keep', label: 'Backups to keep', type: 'number' },
+    { name: 'cash_update_months', label: 'Remind me to count cash every (months)', type: 'number' },
   ];
   const assumptions = buildForm(fields, Object.fromEntries(Object.entries(settings).map(([k, v]) => [k, Number(v)])));
   const saveAll = () => guard(async () => {

@@ -42,7 +42,7 @@ function buildRow(kind, row, rows) {
       if (value.value === '') { entry.read = () => null; show(null); return; }
       const paise = Math.round(Number(value.value) * 100);
       entry.read = () => {
-        if (kind === 'bank') return { id: row.id, balance: paise };
+        if (kind === 'bank' || kind === 'cash') return { id: row.id, balance: paise };
         if (kind === 'liabilities') return { id: row.id, outstanding: paise };
         return { id: row.id, value: paise };
       };
@@ -51,9 +51,13 @@ function buildRow(kind, row, rows) {
     cells = [h('td', { class: 'empty-cell' }), h('td', { 'data-label': 'New value (₹)' }, value)];
   }
   rows.push(entry);
-  return h('tr', { class: isStale(row.last_date) ? 'stale' : undefined },
-    h('td', {}, h('strong', {}, row.name), kind === 'liabilities' ? h('span', { class: 'badge', style: 'margin-left:.4rem' }, 'Loan') : null),
-    h('td', { class: 'num', 'data-label': 'Last value' }, fmt.inr(row.last_paise), h('div', { class: 'muted' }, fmt.date(row.last_date), isStale(row.last_date) ? ' · stale' : '')),
+  // Cash follows its own reminder (FR-40a) rather than the 90-day staleness of other values.
+  const stale = kind === 'cash' ? row.due : isStale(row.last_date);
+  const badge = { liabilities: 'Loan', cash: 'Cash' }[kind];
+  return h('tr', { class: stale ? 'stale' : undefined },
+    h('td', {}, h('strong', {}, row.name), badge ? h('span', { class: 'badge', style: 'margin-left:.4rem' }, badge) : null),
+    h('td', { class: 'num', 'data-label': 'Last value' }, fmt.inr(row.last_paise), h('div', { class: 'muted' }, fmt.date(row.last_date),
+      stale ? (kind === 'cash' ? ' · count due' : ' · stale') : '')),
     cells, computed, change);
 }
 
@@ -61,22 +65,22 @@ export async function renderUpdate(el) {
   const date = state.asOf;
   const grid = await api(`/observations/grid?asOf=${date}`);
   const rows = [];
-  const owners = [...new Set([...grid.bank, ...grid.holdings, ...grid.liabilities].map((r) => r.owner))];
+  const owners = [...new Set([...grid.bank, ...grid.cash, ...grid.holdings, ...grid.liabilities].map((r) => r.owner))];
   const body = [];
   for (const owner of owners) {
     body.push(h('tr', { class: 'group' }, h('td', { colspan: 6 }, owner)));
-    for (const [kind, list] of [['bank', grid.bank], ['holdings', grid.holdings], ['liabilities', grid.liabilities]]) {
+    for (const [kind, list] of [['bank', grid.bank], ['cash', grid.cash], ['holdings', grid.holdings], ['liabilities', grid.liabilities]]) {
       for (const r of list.filter((x) => x.owner === owner)) body.push(buildRow(kind, r, rows));
     }
   }
 
   const save = () => guard(async () => {
-    const payload = { asOfDate: date, bank: [], holdings: [], liabilities: [] };
+    const payload = { asOfDate: date, bank: [], cash: [], holdings: [], liabilities: [] };
     for (const r of rows) {
       const value = r.read();
       if (value) payload[r.kind].push(value);
     }
-    const count = payload.bank.length + payload.holdings.length + payload.liabilities.length;
+    const count = payload.bank.length + payload.cash.length + payload.holdings.length + payload.liabilities.length;
     if (!count) { toast('Nothing to save. Enter at least one new value.'); return; }
     await api('/observations/bulk', { method: 'POST', body: payload });
     toast(`Saved ${count} value${count > 1 ? 's' : ''}. Journey updated.`);
@@ -92,6 +96,6 @@ export async function renderUpdate(el) {
   el.append(h('h1', {}, `Update Values, as of ${fmt.date(date)}`),
     h('label', { class: 'field', style: 'max-width:16rem' }, h('span', { class: 'label' }, 'Values are dated'), dateInput),
     h('p', { class: 'muted' }, 'Fill in only what changed. Tab moves across, Enter moves down. The Journey for this month updates itself when you save.'),
-    body.length ? tableEl : h('p', { class: 'muted' }, 'Add bank accounts, holdings or loans under Accounts first.'),
+    body.length ? tableEl : h('p', { class: 'muted' }, 'Add bank accounts, cash, holdings or loans under Accounts first.'),
     h('div', { class: 'actions' }, h('button', { class: 'primary', onclick: save }, 'Save all')));
 }

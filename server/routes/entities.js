@@ -1,7 +1,7 @@
 // Field definitions and CRUD routers for the record-keeping tables (FR-3 to FR-6).
 import express from 'express';
 import { ApiError, asOfParam, crudRouter, latestFirst, requireDate, requireInt, todayIso } from '../http.js';
-import { closeHolding, saveBankBalance, saveLiabilityBalance, saveValuation } from '../services/observations.js';
+import { closeHolding, saveBankBalance, saveCashBalance, saveLiabilityBalance, saveValuation } from '../services/observations.js';
 import { bankLabel } from '../labels.js';
 import { autoAllocateByPurpose } from './values.js';
 import { ANNUAL_COMMITMENTS_PURPOSE, SIP_PER_YEAR, SIP_TYPES, annualCommitmentsBreakdown, goalHorizon, sipMonthlyEquivalent, yearOf } from '../calc.js';
@@ -36,6 +36,7 @@ export function membersRouter(ctx) {
     },
     references: [
       { table: 'bank_account', column: 'owner_member_id', active: 'is_active = 1', label: 'bank accounts' },
+      { table: 'cash_place', column: 'owner_member_id', active: 'is_active = 1', label: 'cash in hand' },
       { table: 'investment_account', column: 'owner_member_id', active: 'is_active = 1', label: 'investment accounts' },
       { table: 'holding', column: 'owner_member_id', active: "status = 'active'", label: 'holdings' },
       { table: 'sip', column: 'owner_member_id', active: 'is_active = 1', label: 'SIPs' },
@@ -82,6 +83,33 @@ export function bankAccountsRouter(ctx) {
     requireDate(asOfDate, 'asOfDate');
     requireMoney(balance, 'balance');
     ctx.db.transaction(() => saveBankBalance(ctx.db, row.id, asOfDate, balance))();
+    res.status(201).json({ ok: true });
+  });
+  return router;
+}
+
+/** FR-3a: cash kept outside banks, one row per place, with dated balances like a bank account. */
+export function cashPlacesRouter(ctx) {
+  const router = crudRouter(ctx, {
+    table: 'cash_place',
+    list: (db) => db.prepare(`SELECT c.*, m.name AS owner_name,
+        (SELECT balance_paise FROM cash_balance x WHERE x.cash_place_id = c.id ORDER BY as_of_date DESC LIMIT 1) AS latest_paise,
+        (SELECT MAX(as_of_date) FROM cash_balance x WHERE x.cash_place_id = c.id) AS latest_date
+      FROM cash_place c JOIN member m ON m.id = c.owner_member_id ORDER BY m.id, c.location COLLATE NOCASE, c.id`).all(),
+    fields: {
+      owner_member_id: member({ required: true }),
+      location: { type: 'text', required: true, max: 80 },
+      notes,
+      is_active: { ...active, default: 1 },
+    },
+  });
+  router.get('/:id/balances', (req, res) => res.json(latestFirst(ctx.db, 'cash_balance', 'cash_place_id', requireInt(req.params.id))));
+  router.post('/:id/balances', (req, res) => {
+    const row = needRow(ctx.db, 'cash_place', req.params.id);
+    const { asOfDate, balance } = req.body ?? {};
+    requireDate(asOfDate, 'asOfDate');
+    requireMoney(balance, 'balance');
+    ctx.db.transaction(() => saveCashBalance(ctx.db, row.id, asOfDate, balance))();
     res.status(201).json({ ok: true });
   });
   return router;

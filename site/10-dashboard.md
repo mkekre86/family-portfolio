@@ -20,9 +20,9 @@ The Dashboard is your one-screen summary. Use the **Month** box at the top right
 | Tile | What it shows |
 |---|---|
 | **Net worth** | Everything owned minus everything owed |
-| **Gross assets** | Bank balances plus investments |
+| **Gross assets** | Bank balances, cash in hand and investments |
 | **Liabilities** | Total outstanding on loans |
-| **Bank total** and **Investments** | The two parts of gross assets |
+| **Bank total**, **Cash in hand** and **Investments** | The parts of gross assets. **Cash in hand** appears once you add a place under [Accounts → Cash](04-add-accounts.md#cash-in-hand) |
 | **Earmarked** | Money allocated to a goal |
 | **Unallocated** | Money without a goal yet. Aim for zero |
 | **Monthly SIPs** | All active SIPs as a monthly amount. Weekly SIPs are converted |
@@ -39,6 +39,7 @@ The app tells you what needs attention, so you don't have to go looking:
 - premiums, fees and FDs coming up within your due-soon window, or overdue
 - goals that have drifted from their equity target, or are close to their target year
 - values not updated for over a month
+- cash in hand that hasn't been counted for 6 months (you can change this in **Settings**), or has no amount yet
 - accounts with no nominee, or new holdings with no goal
 - an Annual Commitments account that isn't allocated to the Annual Commitments goal
 

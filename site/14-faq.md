@@ -49,6 +49,12 @@ The purpose is a label for what a bank account is used for. It appears in the ac
 **Where did the Tier box on a goal go?**
 The app now works it out for you from the target year and calls it the **horizon**: Short term (up to 3 years), Medium term (4 to 7) or Long term (8 or more). It changes by itself as the years pass. See [How far away is the goal?](05-set-goals.md#how-far-away-is-the-goal-the-horizon)
 
+**How do I record cash I keep at home?**
+Under **Accounts**, open the **Cash** tab and add one row for each place, such as *Home safe* or *Wallet*. Then enter what you counted. See [Cash in hand](04-add-accounts.md#cash-in-hand).
+
+**Why does the Dashboard say my cash needs counting?**
+Cash has no statement, so the app reminds you when a place hasn't been counted for 6 months. Count it and enter the amount, even if it hasn't changed. You can change the reminder period in **Settings**.
+
 **Can I fix a value I typed wrongly?**
 Yes. Enter the right value with the **same date** on Update Values, and it replaces the wrong one.
 
@@ -79,6 +85,7 @@ On **Changes & closures**, choose **Mark as missing** instead of confirming the 
 | **SIP** | Systematic Investment Plan: a fixed amount invested every week or month |
 | **Horizon** | How far away a goal is: Safety, Yearly bills, Short, Medium or Long term. Worked out from the target year |
 | **Stale value** | A value not updated in over 90 days |
+| **Cash in hand** | Cash kept outside a bank, recorded by where it's kept |
 | **Frozen month** | A past month on the Journey that's locked so history doesn't change |
 | **Step-up** | Raising a SIP by a percentage each year |
 

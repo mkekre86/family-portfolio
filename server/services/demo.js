@@ -40,6 +40,7 @@ export async function seedDemo(db) {
     const emergency = bank(spouse, 'Example Bank', 'Fixed Deposit', 'Emergency', '2222');
     db.prepare('UPDATE bank_account SET maturity_date = ? WHERE id = ?').run(addDays(today, 20), emergency);
     const sinking = bank(self, 'Sample Bank', 'Savings', 'Annual Commitments', '3333');
+    const household = bank(spouse, 'Example Bank', 'Savings', 'Household', '4444');
 
     const inv = (owner, type, provider) => insert('investment_account', { owner_member_id: owner, account_type: type, provider, nominee_registered: 1, ...ts });
     const selfMf = inv(self, 'MF - SoA', 'Demo Mutual Fund');
@@ -65,6 +66,7 @@ export async function seedDemo(db) {
     const allocate = (kind, id, goal, pct) => insert('allocation', { asset_kind: kind, asset_id: id, goal_id: goals[goal], pct, effective_from: dates[0], created_at: now });
     allocate('bank_account', emergency, 'Emergency Fund', 1);
     allocate('bank_account', sinking, 'Annual Commitments', 1);
+    allocate('bank_account', household, 'Annual Commitments', 0.3); // FR-19b: part of a household account also counts as saved.
     allocate('holding', flexi, 'Retirement', 0.7);
     allocate('holding', flexi, 'Child 1 Higher Education', 0.3);
     allocate('holding', index, 'Child 1 Higher Education', 1);
@@ -82,6 +84,7 @@ export async function seedDemo(db) {
       saveBankBalance(db, salary, d, growth(i, 200000, 0.02) * RUPEE);
       saveBankBalance(db, emergency, d, growth(i, 300000, 0.015) * RUPEE);
       saveBankBalance(db, sinking, d, growth(i, 80000, 0.04) * RUPEE);
+      saveBankBalance(db, household, d, growth(i, 100000, 0.01) * RUPEE);
       saveLiabilityBalance(db, loan, d, (3500000 - i * 45000) * RUPEE);
       const valuation = (id, units, price) => insert('holding_valuation', { holding_id: id, as_of_date: d, units, price, value_paise: valueFromUnits(units, price), source: 'manual', created_at: now });
       valuation(flexi, 8000 + i * 240, 120 * 1.03 ** i);

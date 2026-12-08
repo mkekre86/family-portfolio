@@ -38,13 +38,16 @@ That's expected. SIPs, bills and premiums in Cash Commitments are **plans**. Val
 Edit the policy and move **Next due** to next year. Do the same for annual commitments and renewed FDs.
 
 **What's the difference between annual commitments and a sinking fund?**
-There isn't one in this app. Annual commitments are your yearly bills, and the money you save each month to pay them is called **Saved for annual commitments**. Elsewhere you may see that money called a *sinking fund*. Keep it in a bank account with the purpose **Annual Commitments** and allocate it to the Annual Commitments goal. See [How annual commitments work](07-cash-commitments.md#how-annual-commitments-work).
+There isn't one in this app. Annual commitments are your yearly bills, and the money you save each month to pay them is called **Saved for annual commitments**. Elsewhere you may see that money called a *sinking fund*. Keep it in a bank account with the purpose **Annual Commitments** and allocate it to the Annual Commitments goal. Money kept elsewhere counts too once you allocate it, or a share of it, to that goal. See [How annual commitments work](07-cash-commitments.md#how-annual-commitments-work).
+
+**Saved for annual commitments shows less than I keep for those bills.**
+Only money allocated to the Annual Commitments goal counts. On [Allocations](06-allocate-money.md), allocate each account that holds this money, or the right percentage of it, to that goal.
 
 **Why isn't the Annual Commitments goal in the Dashboard's goals table?**
 Yearly bills have their own **Annual commitments** table on the Dashboard, which lists each bill with its next due date. The goal is still on the **Goals** page. See [The annual commitments table](10-dashboard.md#the-annual-commitments-table).
 
 **Why does an account have a purpose and an allocation?**
-The purpose is a label for what a bank account is used for. It appears in the account's name and decides which accounts count as **Saved for annual commitments**. The allocation decides how much of the money counts towards which goal. It can split one account across goals, leave part unallocated, cover investments too, and keep its history by date. For **Emergency** and **Annual Commitments** accounts you don't need to do both: saving the account allocates it 100% to the matching goal.
+The purpose is a label for what a bank account is used for. It appears in the account's name. The allocation decides how much of the money counts towards which goal, and so what shows as **Saved for annual commitments**: a Household account allocated 30% to the Annual Commitments goal adds 30% of its balance. It can split one account across goals, leave part unallocated, cover investments too, and keep its history by date. For **Emergency** and **Annual Commitments** accounts you don't need to do both: saving the account allocates it 100% to the matching goal.
 
 **Where did the Tier box on a goal go?**
 The app now works it out for you from the target year and calls it the **horizon**: Short term (up to 3 years), Medium term (4 to 7) or Long term (8 or more). It changes by itself as the years pass. See [How far away is the goal?](05-set-goals.md#how-far-away-is-the-goal-the-horizon)

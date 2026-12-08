@@ -27,7 +27,7 @@ The Dashboard is your one-screen summary. Use the **Month** box at the top right
 | **Unallocated** | Money without a goal yet. Aim for zero |
 | **Monthly SIPs** | All active SIPs as a monthly amount. Weekly SIPs are converted |
 | **Annual commitments** | Yearly bills and premiums, plus the monthly amount to set aside |
-| **Saved for annual commitments** | Money in bank accounts whose purpose is Annual Commitments, with the Annual Commitments goal's % funded below it. See [How annual commitments work](07-cash-commitments.md#how-annual-commitments-work) |
+| **Saved for annual commitments** | Money allocated to the Annual Commitments goal, from any account and at its allocated share, with the goal's % funded below it. A household account allocated 30% to the goal adds 30% of its balance. See [How annual commitments work](07-cash-commitments.md#how-annual-commitments-work) |
 | **Emergency fund** | How much is set aside compared with the target |
 | **Term cover** and **Health cover** | Total sum insured, plus the next premium date |
 | **Equity share** | How much of your money is in equity |
@@ -72,7 +72,7 @@ The **Annual Commitments** goal isn't in this table, because yearly bills get a 
 
 ## The annual commitments table
 
-Below the goals, the Dashboard lists every yearly bill: each one from [Cash Commitments](07-cash-commitments.md#annual-commitments), plus each insurance premium you pay. The bill due soonest comes first. The line above the table shows the yearly total, how much to set aside a month, and how much is already saved in accounts whose purpose is **Annual Commitments**.
+Below the goals, the Dashboard lists every yearly bill: each one from [Cash Commitments](07-cash-commitments.md#annual-commitments), plus each insurance premium you pay. The bill due soonest comes first. The line above the table shows the yearly total, how much to set aside a month, and how much is already saved: the money allocated to the **Annual Commitments** goal.
 
 ![The annual commitments table on the Dashboard](images/dashboard-annual.png)
 

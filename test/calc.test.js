@@ -178,9 +178,9 @@ test('saved for annual commitments: the tile, the goal beside it, and the not-al
   const run = (over) => calc.computeDashboard(emptyData({ commitments, ...over }), D);
   const alerts = (r) => r.alerts.filter((a) => a.type === 'annual_unallocated');
 
-  // Not allocated: the tile counts the account, the goal shows 0%, and the alert names the account and the goal.
+  // Not allocated: nothing counts as saved (FR-19b), the goal shows 0%, and the alert names the account and the goal.
   let r = run({ banks: [bank(), bank({ id: 2, purpose: 'Household', account_last4: '1111' })], goals: [annualGoal] });
-  assert.equal(r.summary.sinking_fund_balance_paise, 120000, 'only the Annual Commitments account counts');
+  assert.equal(r.summary.sinking_fund_balance_paise, 0, 'the purpose alone does not count once the goal exists');
   assert.equal(r.summary.annual_commitments_goal_funded_pct, 0);
   assert.deepEqual(alerts(r).map((a) => a.message), ['Self - Sample Bank - Savings - Annual Commitments - ••3333 holds money for annual commitments but is not allocated to the Yearly bills goal. Allocate it on the Allocations page']);
 
@@ -194,6 +194,38 @@ test('saved for annual commitments: the tile, the goal beside it, and the not-al
   assert.equal(alerts(run({ banks: [bank()], goals: [goal()] })).length, 0);
   assert.equal(alerts(run({ banks: [bank()], goals: [{ ...annualGoal, status: 'achieved' }] })).length, 0);
   assert.equal(run({ banks: [bank()] }).summary.annual_commitments_goal_funded_pct, null);
+});
+
+test('FR-19b saved for annual commitments is what is allocated to the goal, from any asset, at its share', () => {
+  const obs = (v) => [{ as_of_date: D, value_paise: v }];
+  const bank = (id, purpose, v) => ({ id, owner_name: 'Self', bank_name: 'Sample Bank', account_type: 'Savings', purpose, account_last4: String(id).repeat(4), observations: obs(v) });
+  const alloc = (asset_kind, asset_id, goal_id, pct) => ({ asset_kind, asset_id, goal_id, pct, effective_from: '2026-01-01', effective_to: null });
+  const annualGoal = goal({ id: 7, name: 'Yearly bills', cost_mode: 'annual_commitments' });
+  const data = {
+    commitments: [{ is_active: 1, amount_per_payment_paise: 1000000, frequency: 'Annual' }],
+    banks: [bank(1, 'Household', 300000), bank(2, 'Household', 100000), bank(3, 'Annual Commitments', 50000)],
+    holdings: [{ id: 9, name: 'Demo Liquid Fund', owner_name: 'Self', asset_class: 'Debt', observations: obs(200000) }],
+    cashPlaces: [{ id: 4, location: 'Home safe', owner_name: 'Self', observations: obs(10000) }],
+    goals: [annualGoal, goal({ id: 8, name: 'Holiday' })],
+    allocations: [alloc('bank_account', 1, 7, 1), alloc('bank_account', 2, 7, 0.4), alloc('bank_account', 2, 8, 0.6),
+      alloc('holding', 9, 7, 0.25), alloc('cash_place', 4, 7, 1)],
+  };
+  const r = calc.computeDashboard(emptyData(data), D);
+  // 3,000 + 40% of 1,000 + 25% of 2,000 + 100 in cash. The Annual Commitments account is not allocated, so it does not count.
+  assert.equal(r.summary.sinking_fund_balance_paise, 300000 + 40000 + 50000 + 10000);
+  assert.equal(r.summary.sinking_fund_basis, 'allocation');
+  assert.equal(r.summary.sinking_fund_balance_paise, r.goals.find((g) => g.goal_id === 7).earmarked_paise);
+  assert.deepEqual(r.annual_saved.map((x) => [x.label, x.pct, x.saved_paise]), [
+    ['Self - Sample Bank - Savings - Household - ••1111', 1, 300000],
+    ['Self - Sample Bank - Savings - Household - ••2222', 0.4, 40000],
+    ['Demo Liquid Fund', 0.25, 50000],
+    ['Cash - Home safe', 1, 10000],
+  ]);
+
+  // With no active Annual Commitments goal, accounts with that purpose count in full.
+  const none = calc.computeDashboard(emptyData({ ...data, goals: [goal({ id: 8 })] }), D);
+  assert.equal(none.summary.sinking_fund_basis, 'purpose');
+  assert.equal(none.summary.sinking_fund_balance_paise, 50000);
 });
 
 test('FR-18 goal horizon comes from the goal type and years left', () => {

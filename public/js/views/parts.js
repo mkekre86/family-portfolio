@@ -13,7 +13,7 @@ export const TILE_TIPS = {
   Unallocated: 'Money not set aside for any goal yet. Give every rupee a job by allocating it to a goal.',
   'Monthly SIPs': 'What you invest automatically every month through SIPs. Weekly SIPs are counted as a monthly amount.',
   'Annual commitments': 'Bills that come once or a few times a year, like school fees and insurance premiums, added up for a year. Below it: how much to save each month to pay them.',
-  'Saved for annual commitments': 'Money already saved for those yearly bills, in accounts whose purpose is Annual Commitments. Below it: how much of this year\'s bills it covers.',
+  'Saved for annual commitments': 'Money already saved for those yearly bills: whatever is allocated to the Annual Commitments goal, from any account. Below it: how much of this year\'s bills it covers.',
   'Emergency fund': 'Money kept ready for surprises like a job loss or a hospital bill, compared with your target of a few months\' expenses.',
   'Term cover': 'The total your family would receive from term life insurance if the insured person dies.',
   'Health cover': 'The most your health insurance policies will pay towards hospital bills, added up. Below it: when the next premium is due.',

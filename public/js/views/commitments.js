@@ -47,10 +47,17 @@ async function annualSummary() {
   const s = await api('/commitments/summary');
   const parts = [`${fmt.inr(s.commitments_paise)} from ${s.commitment_count} commitment${s.commitment_count === 1 ? '' : 's'}`,
     `${fmt.inr(s.premiums_paise)} insurance premiums from ${s.policy_count} polic${s.policy_count === 1 ? 'y' : 'ies'} on the Insurance tab`];
-  const saved = s.saved_accounts.length
-    ? [h('strong', {}, `Saved so far ${fmt.inr(s.saved_paise)}`), ` in ${s.saved_accounts.map((a) => a.label).join(', ')}`,
-      s.goal_funded_pct != null ? `. The goal is ${fmt.pct(s.goal_funded_pct, 0)} funded.` : '.']
-    : ['No account is set aside for this yet. Give a bank account the purpose ', h('strong', {}, 'Annual Commitments'), ' on the Accounts page.'];
+  // FR-19b: what is allocated to the Annual Commitments goal, wherever it is kept, at its allocated share.
+  const where = (a) => (a.pct < 0.9999 ? `${a.label} (${fmt.pct(a.pct, 0)}: ${fmt.inr(a.saved_paise)})` : a.label);
+  let saved;
+  if (s.saved_accounts.length) {
+    saved = [h('strong', {}, `Saved so far ${fmt.inr(s.saved_paise)}`), ` in ${s.saved_accounts.map(where).join(', ')}`,
+      s.goal_funded_pct != null ? `. The goal is ${fmt.pct(s.goal_funded_pct, 0)} funded.` : '.'];
+  } else if (s.saved_basis === 'allocation') {
+    saved = ['Nothing is saved for this yet. On the Allocations page, allocate the money you keep for these bills to the ', h('strong', {}, 'Annual Commitments'), ' goal.'];
+  } else {
+    saved = ['No account is set aside for this yet. Give a bank account the purpose ', h('strong', {}, 'Annual Commitments'), ' on the Accounts page.'];
+  }
   return h('div', { class: 'notice' },
     h('p', {}, h('strong', {}, `Annual total ${fmt.inr(s.total_paise)}`), ` = ${parts.join(' + ')}. `,
       `Set aside ${fmt.inr(s.monthly_sinking_fund_paise)} a month. Employer-paid policies are not counted.`),

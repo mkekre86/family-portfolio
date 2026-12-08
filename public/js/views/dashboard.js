@@ -25,7 +25,7 @@ export async function renderDashboard(el) {
     active.length ? goalsTable(active) : h('p', { class: 'muted' }, 'No active goals yet.'),
     h('h2', {}, 'Annual commitments'),
     d.annual_commitments.length ? h('div', {},
-      h('p', { class: 'muted' }, `${fmt.inr(s.annual_commitments_paise)} a year · set aside ${fmt.inr(s.monthly_sinking_fund_paise)} a month · ${fmt.inr(s.sinking_fund_balance_paise)} saved in Annual Commitments accounts`),
+      h('p', { class: 'muted' }, `${fmt.inr(s.annual_commitments_paise)} a year · set aside ${fmt.inr(s.monthly_sinking_fund_paise)} a month · ${fmt.inr(s.sinking_fund_balance_paise)} saved${s.sinking_fund_basis === 'allocation' ? ' (allocated to the goal)' : ' in Annual Commitments accounts'}`),
       annualCommitmentsTable(d.annual_commitments, d.asOf))
       : h('p', { class: 'muted' }, 'No yearly bills yet. Add them on Cash Commitments, Annual commitments tab.'),
     h('div', { class: 'two-col', style: 'margin-top:1rem' }, breakdown('By owner', d.breakdowns.owner), breakdown('By asset class', d.breakdowns.asset_class)));

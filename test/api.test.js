@@ -65,7 +65,7 @@ test('AT-3 commitments summary matches the dashboard total', () => withApp(async
 test('AT-3 commitments summary with nothing entered is all zeros', () => withApp(async (app) => {
   assert.deepEqual(await must(app.get('/commitments/summary')), {
     commitments_paise: 0, commitment_count: 0, premiums_paise: 0, policy_count: 0, total_paise: 0, monthly_sinking_fund_paise: 0,
-    saved_paise: 0, saved_accounts: [], goal_funded_pct: null,
+    saved_paise: 0, saved_basis: 'purpose', saved_accounts: [], goal_funded_pct: null,
   });
 }));
 
@@ -77,7 +77,20 @@ test('AT-3 commitments summary shows what is saved, and the purpose list says An
   await must(app.post(`/bank-accounts/${bank.id}/balances`, { asOfDate: D, balance: 1500000 }));
   const s = await must(app.get(`/commitments/summary?asOf=${D}`));
   assert.equal(s.saved_paise, 1500000);
-  assert.deepEqual(s.saved_accounts, [{ id: bank.id, label: 'Self - Sample Bank - Savings - Annual Commitments - ••3333', balance_paise: 1500000 }]);
+  assert.deepEqual(s.saved_accounts, [{ kind: 'bank_account', id: bank.id, label: 'Self - Sample Bank - Savings - Annual Commitments - ••3333', pct: 1, saved_paise: 1500000 }]);
+}));
+
+test('FR-19b commitments summary counts a Household account allocated to the Annual Commitments goal', () => withApp(async (app) => {
+  const goal = await addGoal(app, 'Annual Commitments', { cost_mode: 'annual_commitments', cost_today_paise: 0, target_year: null });
+  const bank = await must(app.post('/bank-accounts', { owner_member_id: memberId(app, 'Self'), bank_name: 'Sample Bank', account_type: 'Savings', purpose: 'Household', account_last4: '1111' }));
+  await must(app.post(`/bank-accounts/${bank.id}/balances`, { asOfDate: D, balance: 2000000 }));
+  let s = await must(app.get(`/commitments/summary?asOf=${D}`));
+  assert.deepEqual([s.saved_basis, s.saved_paise, s.saved_accounts], ['allocation', 0, []]);
+  await must(app.put(`/allocations/bank_account/${bank.id}`, { effectiveFrom: D, splits: [{ goalId: goal.id, pct: 0.5 }] }));
+  s = await must(app.get(`/commitments/summary?asOf=${D}`));
+  assert.equal(s.saved_paise, 1000000);
+  assert.deepEqual(s.saved_accounts.map((a) => [a.label, a.pct]), [['Self - Sample Bank - Savings - Household - ••1111', 0.5]]);
+  assert.equal((await dashboard(app, D)).summary.sinking_fund_balance_paise, 1000000);
 }));
 
 test('AT-3 commitments summary leaves out employer cover and inactive rows', () => withApp(async (app) => {

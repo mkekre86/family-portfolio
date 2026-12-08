@@ -201,6 +201,29 @@ function resolveAssets({ banks, holdings, cashPlaces = [] }, D) {
   return assets;
 }
 
+const assetLabel = (a) => (a.kind === 'bank_account' ? bankLabel(a.row) : a.kind === 'cash_place' ? `Cash - ${a.row.location}` : a.row.name);
+
+/**
+ * FR-19b: money saved for annual commitments is what is allocated to an active Annual Commitments goal,
+ * from any asset and at its allocated share, so it always matches the goal's earmarked amount. With no such
+ * goal there is nothing to allocate to, so bank accounts whose purpose is Annual Commitments count in full.
+ */
+function annualCommitmentsSaved(assets, goals) {
+  const ids = new Set(goals.filter((g) => g.cost_mode === 'annual_commitments' && g.status === 'active').map((g) => g.id));
+  const items = [];
+  if (ids.size) {
+    for (const a of assets) {
+      const pct = a.splits.filter((s) => ids.has(s.goal_id)).reduce((s, x) => s + x.pct, 0);
+      if (pct > 0) items.push({ kind: a.kind, id: a.id, label: assetLabel(a), pct, saved_paise: Math.round(a.value * pct) });
+    }
+    return { basis: 'allocation', items };
+  }
+  for (const a of assets) {
+    if (a.kind === 'bank_account' && a.row.purpose === ANNUAL_COMMITMENTS_PURPOSE) items.push({ kind: a.kind, id: a.id, label: assetLabel(a), pct: 1, saved_paise: a.value });
+  }
+  return { basis: 'purpose', items };
+}
+
 function sumMap(map, key, amount) {
   map.set(key, (map.get(key) ?? 0) + amount);
 }
@@ -279,9 +302,8 @@ export function computeDashboard(data, D) {
   const nextDue = activePolicies.map((p) => p.next_due_date).filter((d) => d && d >= D).sort()[0] ?? null;
 
   const emergency = activeGoals.filter((g) => goals.find((x) => x.id === g.goal_id).cost_mode === 'emergency_months');
-  const sinkingBalance = assets
-    .filter((a) => a.kind === 'bank_account' && a.row.purpose === ANNUAL_COMMITMENTS_PURPOSE)
-    .reduce((s, a) => s + a.value, 0);
+  const annualSaved = annualCommitmentsSaved(assets, goals);
+  const sinkingBalance = annualSaved.items.reduce((s, x) => s + x.saved_paise, 0);
   const annualGoal = activeGoals.find((g) => goals.find((x) => x.id === g.goal_id).cost_mode === 'annual_commitments');
 
   const statusCounts = {};
@@ -301,6 +323,7 @@ export function computeDashboard(data, D) {
     annual_commitments_paise: annualCommitments,
     monthly_sinking_fund_paise: Math.round(annualCommitments / 12),
     sinking_fund_balance_paise: sinkingBalance,
+    sinking_fund_basis: annualSaved.basis,
     annual_commitments_goal_funded_pct: annualGoal ? annualGoal.funded_pct : null,
     emergency_target_paise: emergency.reduce((s, g) => s + g.inflated_target_paise, 0),
     emergency_earmarked_paise: emergency.reduce((s, g) => s + g.earmarked_paise, 0),
@@ -317,6 +340,7 @@ export function computeDashboard(data, D) {
     goals: goalRows,
     status_counts: statusCounts,
     annual_commitments: annualCommitmentItems(commitments, policies, perYear),
+    annual_saved: annualSaved.items,
     breakdowns: {
       owner: [...byOwner].map(([key, value_paise]) => ({ key, value_paise })).sort((a, b) => b.value_paise - a.value_paise),
       asset_class: [...byClass].map(([key, value_paise]) => ({ key, value_paise })).sort((a, b) => b.value_paise - a.value_paise),
@@ -348,7 +372,7 @@ function computeAlerts({ data, D, year, dueSoonDays, assets, activeGoals, staleV
   for (const a of assets) {
     const date = a.row.maturity_date;
     if (!date || (a.kind === 'holding' && a.row.status !== 'active')) continue;
-    const name = a.kind === 'bank_account' ? bankLabel(a.row) : a.row.name;
+    const name = assetLabel(a);
     const days = daysBetween(D, date);
     if (days < 0 && a.value > 0) add('matured', `Matured: ${name} matured on ${displayDate(date)}. Renew it (update the maturity date) or close it`);
     else if (days >= 0 && days <= dueSoonDays) add('maturity_due', `Maturing soon: ${name} matures on ${displayDate(date)} (${days} days)`);

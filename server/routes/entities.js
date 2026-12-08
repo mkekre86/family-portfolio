@@ -4,7 +4,7 @@ import { ApiError, asOfParam, crudRouter, latestFirst, requireDate, requireInt, 
 import { closeHolding, saveBankBalance, saveCashBalance, saveLiabilityBalance, saveValuation } from '../services/observations.js';
 import { bankLabel } from '../labels.js';
 import { autoAllocateByPurpose } from './values.js';
-import { ANNUAL_COMMITMENTS_PURPOSE, SIP_PER_YEAR, SIP_TYPES, annualCommitmentsBreakdown, goalHorizon, sipMonthlyEquivalent, yearOf } from '../calc.js';
+import { SIP_PER_YEAR, SIP_TYPES, annualCommitmentsBreakdown, goalHorizon, sipMonthlyEquivalent, yearOf } from '../calc.js';
 import { dashboardFor, perYearMap } from '../services/dataset.js';
 
 const member = (extra = {}) => ({ type: 'fk', table: 'member', ...extra });
@@ -343,14 +343,10 @@ export function commitmentsRouter(ctx) {
     const db = ctx.db;
     const breakdown = annualCommitmentsBreakdown(db.prepare('SELECT * FROM commitment').all(),
       db.prepare('SELECT * FROM insurance_policy').all(), perYearMap(db));
-    // What is already saved: active accounts whose purpose is Annual Commitments, at their latest balance.
+    // FR-19b: what is already saved, and where: the same figures as the Dashboard.
     const d = dashboardFor(db, asOfParam(req));
-    const balance = new Map(d.assets.filter((a) => a.kind === 'bank_account').map((a) => [a.id, a.value]));
-    const accounts = db.prepare(`SELECT b.*, m.name AS owner_name FROM bank_account b JOIN member m ON m.id = b.owner_member_id
-      WHERE b.is_active = 1 AND b.purpose = ? ORDER BY b.id`).all(ANNUAL_COMMITMENTS_PURPOSE)
-      .map((b) => ({ id: b.id, label: bankLabel(b), balance_paise: balance.get(b.id) ?? 0 }));
-    res.json({ ...breakdown, saved_paise: d.summary.sinking_fund_balance_paise, saved_accounts: accounts,
-      goal_funded_pct: d.summary.annual_commitments_goal_funded_pct });
+    res.json({ ...breakdown, saved_paise: d.summary.sinking_fund_balance_paise, saved_basis: d.summary.sinking_fund_basis,
+      saved_accounts: d.annual_saved, goal_funded_pct: d.summary.annual_commitments_goal_funded_pct });
   });
   router.use(crudRouter(ctx, {
     table: 'commitment',

@@ -108,6 +108,43 @@ export function annualCommitmentItems(commitments, policies, perYear) {
   return rows.sort((a, b) => (a.next_due_date ?? '9999').localeCompare(b.next_due_date ?? '9999') || a.item.localeCompare(b.item));
 }
 
+/** Whole months from D until `date`: 0 when it is less than a month away or already past. */
+function wholeMonthsUntil(D, date) {
+  let m = 0;
+  while (addMonths(D, m + 1) <= date) m += 1;
+  return m;
+}
+
+/**
+ * FR-19c: whether the money saved for annual commitments will pay each bill when it is due. Bills are paid in
+ * due-date order, so each one needs its own payment plus every earlier payment due in the next 12 months,
+ * a quarterly bill's later instalments included. By its due date there is what is saved today plus the monthly
+ * set-aside for each whole month until then. Adds `coverage` to each row.
+ */
+export function annualCommitmentsCoverage(rows, { saved, monthly, perYear, D }) {
+  const horizon = addMonths(D, 12);
+  const payments = [];
+  for (const r of rows) {
+    if (!r.next_due_date) continue;
+    const step = Math.max(1, Math.round(12 / (perYear[r.frequency] ?? 1)));
+    payments.push({ date: r.next_due_date, amount: r.per_payment_paise });
+    for (let n = 1; ; n += 1) {
+      const d = addMonths(r.next_due_date, step * n);
+      if (d > horizon) break;
+      if (d >= D) payments.push({ date: d, amount: r.per_payment_paise });
+    }
+  }
+  for (const r of rows) {
+    if (!r.next_due_date) { r.coverage = { status: 'no_date' }; continue; }
+    const needed = payments.filter((p) => p.date <= r.next_due_date).reduce((s, p) => s + p.amount, 0);
+    const setAside = monthly * wholeMonthsUntil(D, r.next_due_date);
+    const byThen = saved + setAside;
+    const status = needed <= saved ? 'covered' : needed <= byThen ? 'on_track' : 'short';
+    r.coverage = { status, needed_paise: needed, saved_paise: saved, set_aside_paise: setAside, short_paise: Math.max(0, needed - byThen) };
+  }
+  return rows;
+}
+
 export const annualCommitmentsTotal = (commitments, policies, perYear) =>
   annualCommitmentsBreakdown(commitments, policies, perYear).total_paise;
 
@@ -339,7 +376,8 @@ export function computeDashboard(data, D) {
     summary,
     goals: goalRows,
     status_counts: statusCounts,
-    annual_commitments: annualCommitmentItems(commitments, policies, perYear),
+    annual_commitments: annualCommitmentsCoverage(annualCommitmentItems(commitments, policies, perYear),
+      { saved: sinkingBalance, monthly: Math.round(annualCommitments / 12), perYear, D }),
     annual_saved: annualSaved.items,
     breakdowns: {
       owner: [...byOwner].map(([key, value_paise]) => ({ key, value_paise })).sort((a, b) => b.value_paise - a.value_paise),

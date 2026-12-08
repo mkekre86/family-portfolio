@@ -84,7 +84,23 @@ Below the goals, the Dashboard lists every yearly bill: each one from [Cash Comm
 | **A year** | Each payment × payments a year | ₹2,40,000 |
 | **Set aside a month** | A year ÷ 12 | ₹20,000 |
 | **Next due** | When the next payment is due. **Overdue** means the date has passed. After paying, move the date on in Cash Commitments | 05-Dec-2026 |
+| **Covered?** | Whether the money saved for these bills will pay this one on time. Point at it to see the sums | Covered |
 
 The **Total** row adds up the year and the monthly set-aside. It matches the **Annual commitments** tile.
+
+### Will each bill be paid on time?
+
+The **Covered?** column imagines paying your bills one after another, soonest first, out of what's **saved for annual commitments**. Each bill needs its own payment **plus every payment due before it** in the next 12 months, including the later instalments of quarterly or monthly bills. By the bill's due date you'll also have put aside the monthly amount for each whole month until then.
+
+| It says | Meaning | What to do |
+|---|---|---|
+| **Covered** | What's saved today already pays this bill and the ones before it | Nothing |
+| **On track** | Not yet, but it will be if you keep setting aside the monthly amount | Keep the monthly transfer going |
+| **Short ₹X** | Even with the monthly set-aside, you'll be ₹X short when it's due | Move money in and allocate it to the Annual Commitments goal, or plan for the gap |
+| **Add a due date** | The bill has no next due date, so it can't be placed | Add the date in Cash Commitments |
+
+**Example:** you've saved ₹1,00,000 and set aside ₹10,000 a month. Quarterly school fees of ₹60,000 are due next month, and society dues of ₹36,000 in 8 months. Before the society dues you'll pay the fees three times (in months 1, 4 and 7). That's ₹60,000 × 3 + ₹36,000 = ₹2,16,000 needed, against ₹1,00,000 + 8 × ₹10,000 = ₹1,80,000. The society dues show **Short ₹36,000**. The first fee instalment shows **Covered**, because ₹1,00,000 saved already pays it.
+
+An overdue bill counts only what's saved today. Once you pay a bill, move its **Next due** date on, and the column recalculates.
 
 **Further down** the Dashboard, two breakdowns show your money **by owner** and **by asset class**.

@@ -55,14 +55,14 @@ The app adds these up, together with the premiums from the Insurance tab, into t
 | Step | Where | Demo example |
 |---|---|---|
 | 1. List the yearly bills | Here, and on the Insurance tab | School fees ₹60,000 a quarter, society ₹36,000 a year, premiums ₹50,000 a year |
-| 2. See the yearly total | The summary above the list | ₹3,26,000 a year |
-| 3. Set aside the monthly amount | Your bank, by standing instruction | ₹27,167 a month |
+| 2. See the yearly total | The summary above the list | ₹4,46,000 a year |
+| 3. Set aside the monthly amount | Your bank, by standing instruction | ₹37,167 a month |
 | 4. Keep it somewhere, ideally one account with purpose **Annual Commitments** | [Accounts](04-add-accounts.md) | Sample Bank ••3333, plus part of a household account at Example Bank ••4444 |
 | 5. Allocate that money to the **Annual Commitments** goal. The app does this for you when you save an account with that purpose | [Allocations](06-allocate-money.md) | ••3333 100%, ••4444 30% |
 
 The starter goal **Annual Commitments** takes the yearly total as its cost, so after step 5 the goal shows how much of this year's bills you've already saved for.
 
-**Saved so far** is exactly what's allocated to that goal, from any account or investment, at the share you allocated. If 30% of a household account is for these bills, allocate 30% of it to the goal and that 30% counts. An account with the purpose Annual Commitments that isn't allocated doesn't count. (Only if you have no Annual Commitments goal at all does the app fall back to adding up accounts with that purpose.) You see that goal on the **Goals** page. The Dashboard lists the bills themselves in their own **Annual commitments** table instead. If you skip step 5, the Dashboard reminds you with an alert.
+**Saved so far** is exactly what's allocated to that goal, from any account or investment, at the share you allocated. If 30% of a household account is for these bills, allocate 30% of it to the goal and that 30% counts. An account with the purpose Annual Commitments that isn't allocated doesn't count. (Only if you have no Annual Commitments goal at all does the app fall back to adding up accounts with that purpose.) You see that goal on the **Goals** page. The Dashboard lists the bills themselves in their own **Annual commitments** table instead. If you skip step 5, the Dashboard reminds you with an alert. The Dashboard's annual commitments table also shows, bill by bill, whether what you've saved will pay it on time: see [Will each bill be paid on time?](10-dashboard.md#will-each-bill-be-paid-on-time)
 
 
 ## Insurance

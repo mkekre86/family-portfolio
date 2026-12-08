@@ -92,11 +92,25 @@ export const ANNUAL_COLUMN_TIPS = {
   'A year': 'Each payment multiplied by the number of payments in a year.',
   'Set aside a month': 'A year\'s amount divided by 12: what to save each month so the money is there when the bill comes.',
   'Next due': 'When the next payment is due. After paying, move this date on in Cash Commitments.',
+  'Covered?': 'Whether the money saved for annual commitments will pay this bill on time. Bills are paid in date order, and the monthly set-aside adds up until each due date.',
 };
+
+/** FR-19c: a word for each status, so colour never carries the meaning on its own. */
+function coverageCell(c, dueDate) {
+  if (!c || c.status === 'no_date') return h('td', { class: 'muted' }, 'Add a due date');
+  const detail = `Due ${fmt.date(dueDate)}: ${fmt.inr(c.needed_paise)} due by then, including earlier bills. ${fmt.inr(c.saved_paise)} saved now`
+    + (c.set_aside_paise ? ` + ${fmt.inr(c.set_aside_paise)} set aside by then.` : '.');
+  const [cls, text] = {
+    covered: ['status-good', 'Covered'],
+    on_track: ['', 'On track'],
+    short: ['status-warn', `Short ${fmt.inr(c.short_paise)}`],
+  }[c.status];
+  return h('td', { style: 'white-space:nowrap' }, h('span', { class: `badge ${cls}`.trim(), ...tipProps(detail) }, text));
+}
 
 /** The Dashboard's Annual commitments table: one row per yearly bill and premium, with totals. */
 export function annualCommitmentsTable(rows, asOf) {
-  const headers = ['Item', 'How often', 'Each payment', 'A year', 'Set aside a month', 'Next due']
+  const headers = ['Item', 'How often', 'Each payment', 'A year', 'Set aside a month', 'Next due', 'Covered?']
     .map((label, i) => ({ label, num: i >= 2 && i <= 4, tip: ANNUAL_COLUMN_TIPS[label] }));
   const num = (v) => h('td', { class: 'num' }, v);
   const sum = (k) => rows.reduce((s, r) => s + r[k], 0);
@@ -105,8 +119,9 @@ export function annualCommitmentsTable(rows, asOf) {
       h('td', {}, r.item, h('div', { class: 'muted small' }, r.category)), h('td', {}, r.frequency),
       num(fmt.inr(r.per_payment_paise)), num(fmt.inr(r.yearly_paise)), num(fmt.inr(r.monthly_paise)),
       h('td', { style: 'white-space:nowrap' }, r.next_due_date ? fmt.date(r.next_due_date) : '—',
-        r.next_due_date && r.next_due_date < asOf ? h('div', { class: 'muted small' }, 'Overdue') : null))),
+        r.next_due_date && r.next_due_date < asOf ? h('div', { class: 'muted small' }, 'Overdue') : null),
+      coverageCell(r.coverage, r.next_due_date))),
     h('tr', { class: 'total' }, h('td', {}, h('strong', {}, 'Total')), h('td', {}), h('td', {}),
-      h('td', { class: 'num' }, h('strong', {}, fmt.inr(sum('yearly_paise')))), h('td', { class: 'num' }, h('strong', {}, fmt.inr(sum('monthly_paise')))), h('td', {})),
+      h('td', { class: 'num' }, h('strong', {}, fmt.inr(sum('yearly_paise')))), h('td', { class: 'num' }, h('strong', {}, fmt.inr(sum('monthly_paise')))), h('td', {}), h('td', {})),
   ]);
 }

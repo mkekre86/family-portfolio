@@ -43,6 +43,9 @@ There isn't one in this app. Annual commitments are your yearly bills, and the m
 **Saved for annual commitments shows less than I keep for those bills.**
 Only money allocated to the Annual Commitments goal counts. On [Allocations](06-allocate-money.md), allocate each account that holds this money, or the right percentage of it, to that goal.
 
+**A bill says "Short" on the Dashboard. What does that mean?**
+If you pay your yearly bills in date order from what you've saved, plus the monthly set-aside until then, there won't be enough for that one. Move more money in and allocate it to the Annual Commitments goal, or plan for the gap. If you've already paid an earlier bill, move its **Next due** date on, since it still counts until you do. See [Will each bill be paid on time?](10-dashboard.md#will-each-bill-be-paid-on-time)
+
 **Why isn't the Annual Commitments goal in the Dashboard's goals table?**
 Yearly bills have their own **Annual commitments** table on the Dashboard, which lists each bill with its next due date. The goal is still on the **Goals** page. See [The annual commitments table](10-dashboard.md#the-annual-commitments-table).
 

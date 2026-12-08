@@ -82,6 +82,35 @@ test('FR-19a the Dashboard lists each yearly bill and paid premium, soonest due 
   assert.equal(d.annual_commitments.length, 4);
 });
 
+test('FR-19c each bill is covered, on track or short, paying bills in date order', () => {
+  const perYear = { Quarterly: 4, Annual: 1 };
+  const row = (item, next_due_date, per_payment_paise, frequency = 'Annual') => ({ item, next_due_date, per_payment_paise, frequency });
+  const cover = (rows, saved, monthly) => calc.annualCommitmentsCoverage(rows, { saved, monthly, perYear, D }).map((r) => r.coverage);
+  // D is 10-Nov-2026. Fees are quarterly, so the 10-Mar and 10-Jun instalments come before the June bill.
+  const rows = () => [
+    row('Overdue tax', '2026-11-01', 20000),
+    row('Fees', '2026-12-10', 60000, 'Quarterly'),
+    row('Society', '2027-06-20', 36000),
+    row('Car service', null, 12000),
+  ];
+  const [tax, fees, society, car] = cover(rows(), 100000, 10000);
+  assert.deepEqual([tax.status, tax.needed_paise, tax.set_aside_paise], ['covered', 20000, 0], 'overdue: only what is saved now');
+  assert.deepEqual([fees.status, fees.needed_paise], ['covered', 80000], 'the overdue bill is paid first');
+  // By 20-Jun: tax + fees in Dec, Mar and Jun + society = 2,36,000; saved 1,00,000 + 7 months × 10,000.
+  assert.deepEqual([society.status, society.needed_paise, society.set_aside_paise, society.short_paise], ['short', 236000, 70000, 66000]);
+  assert.deepEqual(car, { status: 'no_date' });
+
+  const onTrack = cover(rows(), 100000, 20000)[2];
+  assert.equal(onTrack.status, 'on_track', '1,00,000 + 7 × 20,000 = 2,40,000 is enough');
+  assert.equal(cover(rows(), 0, 0)[0].status, 'short');
+  assert.equal(cover(rows(), 0, 0)[0].short_paise, 20000);
+
+  // The Dashboard runs it with the saved amount and the monthly set-aside.
+  const d = calc.computeDashboard(emptyData({ commitments: [{ id: 1, is_active: 1, item: 'Fees', category: 'School Fees', amount_per_payment_paise: 60000, frequency: 'Quarterly', next_due_date: '2026-12-10' }], perYear }), D);
+  // Nothing saved; a month of set-aside (2,40,000 a year ÷ 12) by 10-Dec leaves 40,000 short.
+  assert.deepEqual([d.annual_commitments[0].coverage.status, d.annual_commitments[0].coverage.set_aside_paise, d.annual_commitments[0].coverage.short_paise], ['short', 20000, 40000]);
+});
+
 test('AT-5 allocation in force follows the effective dates', () => {
   const rows = [
     { goal_id: 1, effective_from: '2026-01-01', effective_to: '2026-11-30' },

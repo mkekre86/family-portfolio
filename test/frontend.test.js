@@ -91,3 +91,23 @@ test('a header with an explanation is focusable and carries it; one without stay
   assert.deepEqual(th[0].attrs, { scope: 'col', 'data-tip': 'How far short', tabindex: 0 });
   assert.deepEqual(th[1].attrs, { scope: 'col' });
 });
+
+test('every icon the app uses has a style and a file, and matches the brand artwork', () => {
+  const pub = path.join(root, '..');
+  const css = fs.readFileSync(path.join(pub, 'css/app.css'), 'utf8');
+  const styled = new Set([...css.matchAll(/\.icon-([a-z-]+) \{ --icon: url\(\.\.\/icons\/feature\/([a-z-]+)\.svg\)/g)].map((m) => (assert.equal(m[1], m[2]), m[1])));
+  const js = files.map((f) => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
+  const used = new Set([
+    ...[...js.matchAll(/(?:icon|emptyState)\('([a-z-]+)'/g)].map((m) => m[1]),
+    ...[...js.matchAll(/icon: '([a-z-]+)'/g)].map((m) => m[1]),
+    ...Object.values(JSON.parse(`{${/const ICONS = \{([^}]*)\}/s.exec(js)[1].replace(/(\w+):/g, '"$1":').replace(/'/g, '"').replace(/,\s*$/, '')}}`)),
+  ]);
+  assert.ok(used.size >= 12);
+  for (const name of used) assert.ok(styled.has(name), `no .icon-${name} style`);
+  const brandDir = path.join(pub, '../brand/feature-icons');
+  for (const name of styled) {
+    const file = fs.readFileSync(path.join(pub, 'icons/feature', `${name}.svg`), 'utf8');
+    assert.equal(file, fs.readFileSync(path.join(brandDir, `${name}.svg`), 'utf8'), `${name}.svg differs from brand/`);
+    assert.match(file, /stroke="currentColor"/);
+  }
+});

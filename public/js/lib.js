@@ -18,6 +18,19 @@ export function h(tag, props = {}, ...children) {
   return el;
 }
 
+/**
+ * A brand feature icon (brand/feature-icons, copied to public/icons/feature), drawn in the text colour.
+ * Decorative only: the words beside it always carry the meaning.
+ */
+export const icon = (name, cls) => h('span', { class: `icon icon-${name}${cls ? ` ${cls}` : ''}`, 'aria-hidden': 'true' });
+
+/** An empty screen or list: a large icon, one sentence and an optional link to fix it. */
+export const emptyState = (name, text, link) => h('div', { class: 'empty-state' }, icon(name, 'icon-lg'), h('p', {}, text),
+  link ? h('a', { class: 'btn', href: link.href }, link.label) : null);
+
+/** The brand's promise, under the menu and the setup and PIN screens. */
+export const proofLine = () => h('p', { class: 'proof' }, h('span', {}, icon('offline'), 'Runs on your computer'), h('span', {}, icon('private'), 'No cloud, no sign-up'));
+
 // The logo and product name, shown in the side menu and above the setup and PIN screens.
 export const brand = () => h('div', { class: 'brand' }, h('img', { src: 'icons/mark.svg', alt: '', width: 28, height: 28 }), 'Family Portfolio');
 
@@ -375,7 +388,7 @@ export async function crudSection(container, cfg) {
       h('td', {}, h('div', { class: 'row-actions' }, cfg.extra?.(row, reload),
         h('button', { onclick: () => edit(row) }, 'Edit'),
         h('button', { onclick: () => guard(() => remove(row)) }, 'Delete')))));
-    const empty = h('tr', {}, h('td', { colspan: cfg.columns.length + 1, class: 'muted' }, 'Nothing here yet.'));
+    const empty = h('tr', {}, h('td', { colspan: cfg.columns.length + 1, class: 'muted empty-row' }, cfg.icon ? icon(cfg.icon, 'icon-md') : null, 'Nothing here yet.'));
     // Native replaceChildren would print a missing header as the text "null", so only real nodes go in.
     const header = cfg.header ? await cfg.header(rows) : null;
     body.replaceChildren(...[

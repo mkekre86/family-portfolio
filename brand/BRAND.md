@@ -72,7 +72,9 @@ Taken from the app's own palette (`public/css/app.css`), so the brand and produc
 
 `feature-icons/` has 12 line icons on a 24 px grid, 2 px round strokes, drawn in `currentColor`. `feature-icons/blue/` has copies in Chart Blue for Markdown, where `currentColor` doesn't work.
 
-accounts · goals · allocate · commitments · update-values · import · journey · reviews · family · private · offline · backup
+accounts · goals · allocate · commitments · update-values · import · journey · reviews · family · private · offline · backup · settings · more
+
+`settings` and `more` were added for the app's menus in the same style. The app uses copies in `public/icons/feature/`; keep them identical to these (a test checks).
 
 ## Voice
 

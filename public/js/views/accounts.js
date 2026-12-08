@@ -25,7 +25,7 @@ function holdingBadges(row) {
 }
 
 const bank = (el, c) => crudSection(el, {
-  title: 'Bank Account', endpoint: '/bank-accounts', deactivate: { is_active: 0 }, defaults: { is_active: 1 },
+  icon: 'accounts', title: 'Bank Account', endpoint: '/bank-accounts', deactivate: { is_active: 0 }, defaults: { is_active: 1 },
   columns: [
     { label: 'Bank', value: (r) => [r.bank_name, ' ', activeBadge(r.is_active)] }, { label: 'Owner', value: (r) => r.owner_name }, { label: 'Type', value: (r) => r.account_type },
     { label: 'Last 4', value: (r) => r.account_last4 ?? '' }, { label: 'Purpose', value: (r) => r.purpose }, { label: 'Matures', value: maturity }, { label: 'Nominee', value: (r) => yesNo(r.nominee_registered) }, { label: 'Latest balance', num: true, value: latest },
@@ -44,7 +44,7 @@ const bank = (el, c) => crudSection(el, {
 
 // FR-3a: each place cash is kept is its own row, so the Dashboard can say where it is.
 const cash = (el, c) => crudSection(el, {
-  title: 'Cash', endpoint: '/cash-places', deactivate: { is_active: 0 }, defaults: { is_active: 1 },
+  icon: 'accounts', title: 'Cash', endpoint: '/cash-places', deactivate: { is_active: 0 }, defaults: { is_active: 1 },
   columns: [
     { label: 'Kept at', value: (r) => [r.location, ' ', activeBadge(r.is_active)] }, { label: 'Owner', value: (r) => r.owner_name },
     { label: 'Notes', value: (r) => r.notes ?? '' }, { label: 'Latest amount', num: true, value: latest },
@@ -69,7 +69,7 @@ const cash = (el, c) => crudSection(el, {
 });
 
 const investment = (el, c) => crudSection(el, {
-  title: 'Investment Account', endpoint: '/investment-accounts', deactivate: { is_active: 0 }, defaults: { is_active: 1 },
+  icon: 'accounts', title: 'Investment Account', endpoint: '/investment-accounts', deactivate: { is_active: 0 }, defaults: { is_active: 1 },
   columns: [
     { label: 'Account', value: (r) => [r.label, ' ', activeBadge(r.is_active)] }, { label: 'Last 4', value: (r) => r.account_last4 ?? '' },
     { label: 'Nominee', value: (r) => yesNo(r.nominee_registered) }, { label: 'Statement source', value: (r) => r.statement_source ?? '' },
@@ -91,7 +91,7 @@ async function holdings(el, c) {
   const missingOnly = h('input', { type: 'checkbox' });
   const list = h('div', {});
   const draw = () => crudSection(list, {
-    title: 'Holding', endpoint: '/holdings',
+    icon: 'accounts', title: 'Holding', endpoint: '/holdings',
     filter: (r) => !missingOnly.checked || r.missing_since,
     columns: [
       { label: 'Name', value: (r) => [r.name, h('div', {}, holdingBadges(r))] }, { label: 'Account', value: (r) => r.account_label }, { label: 'Owner', value: (r) => r.owner_name },
@@ -124,7 +124,7 @@ async function holdings(el, c) {
 }
 
 const liabilities = (el, c) => crudSection(el, {
-  title: 'Liability', endpoint: '/liabilities', deactivate: { is_active: 0 }, defaults: { is_active: 1 },
+  icon: 'accounts', title: 'Liability', endpoint: '/liabilities', deactivate: { is_active: 0 }, defaults: { is_active: 1 },
   columns: [
     { label: 'Type', value: (r) => [r.liability_type, ' ', activeBadge(r.is_active)] }, { label: 'Lender', value: (r) => r.lender ?? '' }, { label: 'Owner', value: (r) => r.owner_name },
     { label: 'Rate', num: true, value: (r) => fmt.pct(r.interest_rate) }, { label: 'EMI', num: true, value: (r) => fmt.inr(r.emi_paise) }, { label: 'Latest outstanding', num: true, value: latest },

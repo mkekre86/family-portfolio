@@ -1,5 +1,5 @@
 // Application shell: first-run check, layout, navigation and hash router.
-import { api, brand, fmt, h, installTips, monthEndIso, state, guard } from './lib.js';
+import { api, brand, fmt, h, icon, installTips, monthEndIso, proofLine, state, guard } from './lib.js';
 import { renderSetup } from './views/setup.js';
 import { renderLogin } from './views/login.js';
 import { renderDashboard } from './views/dashboard.js';
@@ -20,6 +20,11 @@ const NAV = [
   ['accounts', 'Accounts'], ['commitments', 'Cash Commitments'], ['journey', 'Journey'], ['reviews', 'Reviews'],
   ['import', 'Import'], ['settings', 'Settings'],
 ];
+// Brand feature icons for each screen; screens reached from another share its icon.
+const ICONS = {
+  dashboard: 'family', update: 'update-values', goals: 'goals', allocations: 'allocate', accounts: 'accounts', commitments: 'commitments',
+  journey: 'journey', snapshot: 'journey', compare: 'journey', reviews: 'reviews', import: 'import', settings: 'settings',
+};
 const PHONE_TABS = [['dashboard', 'Home'], ['update', 'Update'], ['goals', 'Goals'], ['journey', 'Journey']];
 
 const ROUTES = {
@@ -55,6 +60,8 @@ async function route() {
   holder.append = (...nodes) => Element.prototype.append.apply(holder, nodes.flat(Infinity).filter((n) => n !== null && n !== undefined && n !== false));
   await guard(() => view(holder, args));
   if (token === renderToken) {
+    // Each screen's heading carries its menu icon, so the two are easy to match up.
+    holder.querySelector(':scope > h1')?.prepend(icon(ICONS[name] ?? 'family', 'icon-title'));
     content.replaceChildren(holder);
     window.scrollTo(0, 0);
     document.dispatchEvent(new Event('view-mounted'));
@@ -85,7 +92,7 @@ function syncMonthPicker() {
 }
 
 function navAnchor(id, label, cls) {
-  const a = h('a', { href: `#/${id}`, class: cls, 'data-route': id }, label);
+  const a = h('a', { href: `#/${id}`, class: cls, 'data-route': id }, icon(ICONS[id]), h('span', {}, label));
   navLinks.push(a);
   return a;
 }
@@ -93,7 +100,7 @@ function navAnchor(id, label, cls) {
 function moreMenu() {
   const others = NAV.filter(([id]) => !PHONE_TABS.some(([t]) => t === id));
   const dialog = h('dialog', {}, h('h2', {}, 'More'),
-    others.map(([id, label]) => h('a', { class: 'nav-link', href: `#/${id}`, onclick: () => dialog.close() }, label)),
+    others.map(([id, label]) => h('a', { class: 'nav-link', href: `#/${id}`, onclick: () => dialog.close() }, icon(ICONS[id]), h('span', {}, label))),
     h('div', { class: 'actions' }, h('button', { onclick: () => dialog.close() }, 'Close')));
   document.body.append(dialog);
   return () => dialog.showModal();
@@ -115,13 +122,13 @@ function renderShell(root) {
   } }, monthOptions().map((m) => h('option', { value: m }, fmt.month(m))));
   content = h('main', { class: 'content' });
   root.replaceChildren(h('div', { class: 'layout' },
-    h('nav', { class: 'side', 'aria-label': 'Main' }, brand(), NAV.map(([id, label]) => navAnchor(id, label, 'nav-link'))),
+    h('nav', { class: 'side', 'aria-label': 'Main' }, brand(), NAV.map(([id, label]) => navAnchor(id, label, 'nav-link')), proofLine()),
     h('div', { class: 'main' },
       h('header', { class: 'topbar' },
         h('div', { class: 'title' }, householdName, state.demo ? h('span', { class: 'demo' }, 'Demo data') : null),
         h('label', {}, 'Month', monthPicker)),
       content),
-    h('nav', { class: 'tabbar', 'aria-label': 'Phone' }, PHONE_TABS.map(([id, label]) => navAnchor(id, label)), h('button', { onclick: openMore }, 'More'))));
+    h('nav', { class: 'tabbar', 'aria-label': 'Phone' }, PHONE_TABS.map(([id, label]) => navAnchor(id, label)), h('button', { onclick: openMore }, icon('more'), h('span', {}, 'More')))));
 }
 
 async function start() {

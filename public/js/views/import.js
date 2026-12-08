@@ -1,5 +1,5 @@
 // Import: CAS statement upload and history (FR-35, FR-37), plus the one-time Excel import (FR-28).
-import { api, confirmDialog, fmt, guard, h, table, toast } from '../lib.js';
+import { api, confirmDialog, emptyState, fmt, guard, h, table, toast } from '../lib.js';
 import { rerender } from '../app.js';
 
 function uploadRow() {
@@ -82,6 +82,6 @@ export async function renderImport(el) {
     batches.length ? table(['Imported', 'File', 'Format', 'Statement date', 'Status', 'Counts', ''], batches.map((b) => h('tr', {},
       h('td', {}, fmt.date(b.created_at.slice(0, 10))), h('td', {}, b.file_name), h('td', {}, b.format), h('td', {}, fmt.date(b.statement_date)), h('td', {}, h('span', { class: 'badge' }, b.status)),
       h('td', {}, `${b.counts.new ?? 0} new, ${b.counts.updated ?? 0} updated, ${b.counts.closed ?? 0} closed, ${b.counts.linked ?? 0} linked, ${b.counts.missing ?? 0} missing`),
-      h('td', {}, h('div', { class: 'row-actions' }, h('a', { class: 'btn', href: `#/import/${b.id}` }, 'View'), b.status === 'staged' ? h('button', { onclick: () => discard(b) }, 'Discard') : null, b.status === 'committed' ? h('button', { onclick: () => revert(b) }, 'Revert') : null))))) : h('p', { class: 'muted' }, 'No imports yet.'),
+      h('td', {}, h('div', { class: 'row-actions' }, h('a', { class: 'btn', href: `#/import/${b.id}` }, 'View'), b.status === 'staged' ? h('button', { onclick: () => discard(b) }, 'Discard') : null, b.status === 'committed' ? h('button', { onclick: () => revert(b) }, 'Revert') : null))))) : emptyState('import', 'No imports yet. Upload a CAS statement above to bring in your funds and shares.'),
     await excelSection());
 }

@@ -1,5 +1,5 @@
 // PIN screen, shown only when LAN mode is on (NFR-9).
-import { api, brand, h } from '../lib.js';
+import { api, brand, h, proofLine } from '../lib.js';
 
 export function renderLogin(root, done) {
   const pin = h('input', { type: 'password', inputmode: 'numeric', autocomplete: 'off', id: 'pin' });
@@ -15,7 +15,7 @@ export function renderLogin(root, done) {
       error.classList.remove('hidden');
     }
   };
-  root.replaceChildren(h('div', { class: 'setup-brand' }, brand()), h('form', { class: 'setup card', onsubmit: submit }, h('h1', {}, 'Enter household PIN'), error,
+  root.replaceChildren(h('div', { class: 'setup-brand' }, brand(), proofLine()), h('form', { class: 'setup card', onsubmit: submit }, h('h1', {}, 'Enter household PIN'), error,
     h('label', { class: 'field' }, h('span', { class: 'label' }, 'PIN'), pin),
     h('div', { class: 'actions' }, h('button', { class: 'primary', type: 'submit' }, 'Unlock'))));
   pin.focus();

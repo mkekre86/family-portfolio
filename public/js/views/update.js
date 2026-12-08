@@ -1,5 +1,5 @@
 // Update Values: the bulk monthly and quarterly entry grid (FR-7 to FR-10).
-import { api, fmt, guard, h, state, table, toast } from '../lib.js';
+import { api, emptyState, fmt, guard, h, state, table, toast } from '../lib.js';
 import { rerender } from '../app.js';
 
 const numberInput = (label, col, oninput) => h('input', { type: 'number', step: 'any', min: 0, inputmode: 'decimal', 'aria-label': label, 'data-col': col, oninput });
@@ -96,6 +96,6 @@ export async function renderUpdate(el) {
   el.append(h('h1', {}, `Update Values, as of ${fmt.date(date)}`),
     h('label', { class: 'field', style: 'max-width:16rem' }, h('span', { class: 'label' }, 'Values are dated'), dateInput),
     h('p', { class: 'muted' }, 'Fill in only what changed. Tab moves across, Enter moves down. The Journey for this month updates itself when you save.'),
-    body.length ? tableEl : h('p', { class: 'muted' }, 'Add bank accounts, cash, holdings or loans under Accounts first.'),
+    body.length ? tableEl : emptyState('accounts', 'Nothing to update yet. Add bank accounts, cash, holdings or loans first.', { href: '#/accounts', label: 'Go to Accounts' }),
     h('div', { class: 'actions' }, h('button', { class: 'primary', onclick: save }, 'Save all')));
 }

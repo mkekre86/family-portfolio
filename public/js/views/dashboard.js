@@ -1,5 +1,5 @@
 // Live dashboard (FR-18 to FR-20).
-import { api, fmt, h, state } from '../lib.js';
+import { api, emptyState, fmt, h, state } from '../lib.js';
 import { annualCommitmentsTable, breakdown, goalsTable, summaryTiles } from './parts.js';
 
 export async function renderDashboard(el) {
@@ -22,11 +22,11 @@ export async function renderDashboard(el) {
       h('ul', { class: 'alert-list' }, d.alerts.map((a) => h('li', {}, a.message)))) : null,
     h('h2', {}, 'Goals'),
     counts ? h('p', { class: 'muted' }, counts) : null,
-    active.length ? goalsTable(active) : h('p', { class: 'muted' }, 'No active goals yet.'),
+    active.length ? goalsTable(active) : emptyState('goals', 'No active goals yet. A goal gives your money a job, such as retirement or school fees.', { href: '#/goals', label: 'Add a goal' }),
     h('h2', {}, 'Annual commitments'),
     d.annual_commitments.length ? h('div', {},
       h('p', { class: 'muted' }, `${fmt.inr(s.annual_commitments_paise)} a year · set aside ${fmt.inr(s.monthly_sinking_fund_paise)} a month · ${fmt.inr(s.sinking_fund_balance_paise)} saved${s.sinking_fund_basis === 'allocation' ? ' (allocated to the goal)' : ' in Annual Commitments accounts'}`),
       annualCommitmentsTable(d.annual_commitments, d.asOf))
-      : h('p', { class: 'muted' }, 'No yearly bills yet. Add them on Cash Commitments, Annual commitments tab.'),
+      : emptyState('commitments', 'No yearly bills yet, such as school fees, property tax or premiums.', { href: '#/commitments', label: 'Add yearly bills' }),
     h('div', { class: 'two-col', style: 'margin-top:1rem' }, breakdown('By owner', d.breakdowns.owner), breakdown('By asset class', d.breakdowns.asset_class)));
 }

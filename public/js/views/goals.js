@@ -1,5 +1,5 @@
 // Goals: list with metrics, add/edit form, detail with history, retirement helper (FR-33).
-import { api, confirmDialog, fmt, formDialog, guard, h, loadChoices, state, statusBadge, table, toast } from '../lib.js';
+import { api, confirmDialog, emptyState, fmt, formDialog, guard, h, loadChoices, state, statusBadge, table, toast } from '../lib.js';
 import { rerender } from '../app.js';
 import { chartCard, lineChart, seriesColor } from './charts.js';
 
@@ -110,5 +110,5 @@ export async function renderGoalDetail(el, id) {
     h('div', { class: 'tiles' }, [['Target', fmt.compact(m.inflated_target_paise)], ['Earmarked', fmt.compact(m.earmarked_paise)], ['Funded', fmt.pct(m.funded_pct)], ['Projected', fmt.compact(m.projected_paise)], ['Gap', fmt.compact(m.gap_paise)], ['SIP needed', fmt.inr(m.sip_needed_paise)], ['Current SIP', fmt.inr(m.current_sip_paise)], ['Equity', `${fmt.pct(m.actual_equity_pct, 0)}${m.target_equity_pct != null ? ` of ${fmt.pct(m.target_equity_pct, 0)} target` : ''}`]].map(([k, v]) => h('div', { class: 'tile' }, h('div', { class: 'k' }, k), h('div', { class: 'v' }, v)))),
     history ? chartCard('% funded over time', (canvas) => lineChart(canvas, journey.points.map((p) => fmt.month(p.month)), [{ label: m.goal_name, data: dates.map((d) => history.series[d] ?? null), color: seriesColor(0) }], (v) => fmt.pct(v, 0))) : h('p', { class: 'muted' }, 'History appears once snapshots exist.'),
     h('h2', {}, 'Assets earmarked to this goal'),
-    assets.length ? table(['Asset', 'Owner', { label: 'Share', num: true }, { label: 'Value', num: true }], assets.map((a) => h('tr', {}, h('td', {}, a.name), h('td', {}, a.owner), h('td', { class: 'num' }, fmt.pct(a.pct, 0)), h('td', { class: 'num' }, fmt.inr(a.value_paise * a.pct))))) : h('p', { class: 'muted' }, 'Nothing is allocated yet.'));
+    assets.length ? table(['Asset', 'Owner', { label: 'Share', num: true }, { label: 'Value', num: true }], assets.map((a) => h('tr', {}, h('td', {}, a.name), h('td', {}, a.owner), h('td', { class: 'num' }, fmt.pct(a.pct, 0)), h('td', { class: 'num' }, fmt.inr(a.value_paise * a.pct))))) : emptyState('allocate', 'Nothing is allocated to this goal yet.', { href: '#/allocations', label: 'Go to Allocations' }));
 }

@@ -624,7 +624,7 @@ Priority: **P1** = MVP, must ship · **P2** = next · **P3** = later
 
 ## 8. Screens and navigation
 
-Responsive layout: the logo and product name at the top of the side menu (and above the setup and PIN screens), a top bar with the household name (updated as soon as it is saved in Settings) and the as-of date picker. Navigation is a **side menu on wide screens (≥ 900 px)** and a **bottom tab bar plus "More" menu on phones**.
+Responsive layout: the logo and product name at the top of the side menu (and above the setup and PIN screens), a top bar with the household name (updated as soon as it is saved in Settings) and the as-of date picker. Navigation is a **side menu on wide screens (≥ 900 px)** and a **bottom tab bar plus "More" menu on phones**. Each menu item, phone tab and screen heading carries its brand feature icon (Dashboard: family, Update Values: update-values, Goals: goals, Allocations: allocate, Accounts: accounts, Cash Commitments: commitments, Journey and month views: journey, Reviews: reviews, Import: import, Settings: settings, More: more). Under the side menu, and under the logo on the setup and PIN screens, a line reads "Runs on your computer · No cloud, no sign-up". Empty screens and lists show a large icon, one sentence and, where useful, a link to fix it.
 
 | Screen | Main contents |
 |---|---|
@@ -645,7 +645,7 @@ Responsive layout: the logo and product name at the top of the side menu (and ab
 - Real `<button>`, `<label>` and `<input>` elements. Fully usable with the keyboard.
 - Touch targets ≥ 44 px. Tables scroll horizontally inside their container on phones.
 - No external network requests at all (fonts, CDNs, analytics).
-- Branding: the logo mark (`public/icons/mark.svg`), an SVG favicon with a 32 px PNG fallback, an Apple touch icon and a web app manifest (`public/manifest.webmanifest`), so a phone in LAN mode can add the app to its home screen with its icon. The brand guide and source artwork live in `brand/` (`brand/BRAND.md`).
+- Branding: the logo mark (`public/icons/mark.svg`), an SVG favicon with a 32 px PNG fallback, an Apple touch icon and a web app manifest (`public/manifest.webmanifest`), so a phone in LAN mode can add the app to its home screen with its icon. The brand guide and source artwork live in `brand/` (`brand/BRAND.md`). Feature icons are copied unchanged to `public/icons/feature/` and drawn with a CSS mask in the text colour, so they follow light and dark mode; they are decorative (`aria-hidden`) and always sit beside words.
 
 ---
 

@@ -1,93 +1,103 @@
-# Family Portfolio Tracker
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/logo-horizontal-dark.svg">
+    <img src="brand/logo-horizontal.svg" alt="Family Portfolio" width="420">
+  </picture>
+</p>
 
-A small, private app for tracking your family's money and goals over time. It runs on your own computer. Nothing is sent over the internet.
+<p align="center"><strong>Every rupee your family owns, linked to a goal, tracked month by month.</strong><br>
+A free, private app that runs on your own computer. No cloud, no sign-up, no tracking.</p>
 
-- Record bank accounts, investments, loans, insurance, SIPs and yearly commitments for everyone in the household.
-- Assign every rupee to a goal, such as retirement, education or an emergency fund.
-- Watch net worth and goal funding change month by month. The Journey keeps one point per month by itself.
-- Follow monthly, quarterly and annual review checklists, and keep a journal of decisions.
-- Import CAS statements (PDF) from CAMS, KFintech and CDSL. Statements issued by NSDL are rejected for now.
+<p align="center">
+  <a href="https://mkekre86.github.io/family-portfolio/"><b>User guide</b></a> ·
+  <a href="#install">Install</a> ·
+  <a href="#try-it-with-made-up-data">Try the demo</a> ·
+  <a href="CONTRIBUTING.md">Contribute</a>
+</p>
 
-The app computes and displays. It does not give investment advice.
+<p align="center">
+  <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-1c5fb0">
+  <img alt="Node 20 or later" src="https://img.shields.io/badge/node-%E2%89%A520-1c5fb0">
+  <img alt="Works offline" src="https://img.shields.io/badge/works-offline-0b6b3a">
+  <img alt="No tracking" src="https://img.shields.io/badge/tracking-none-0b6b3a">
+</p>
 
-**New here?** The step-by-step [user guide](https://mkekre86.github.io/dashboard/) walks you through installing, setting up your household and the monthly routine, with screenshots. Its source is in [`site/`](site/index.md).
+![The Family Portfolio Dashboard, showing made-up demo data](site/images/dashboard.png)
 
-## Install (Mac)
+## Why Family Portfolio
 
-1. Install **Node.js**, version 20 or later. Download the LTS version from [nodejs.org](https://nodejs.org), or run `brew install node@24`.
-2. Download this folder and put it anywhere you like.
-3. Double-click **Start.command**. The first run takes a minute while it sets itself up. If macOS blocks it, right-click the file and choose **Open**.
+Most families keep their money in a spreadsheet that one person understands, or in an app that wants their bank logins. Family Portfolio is neither. It keeps everything the household owns and owes in one place, gives every rupee a job, and remembers how things looked last month, last year and five years ago.
 
-Your browser opens at `http://127.0.0.1:4810`, and a short setup wizard asks for your household name and members.
-
-## Start and stop
-
-| To | Do this |
+| | |
 |---|---|
-| Start | Double-click **Start.command** |
-| Stop | Double-click **Stop.command** |
-| Run in a terminal instead | `npm install` once, then `npm start`. Press Ctrl+C to stop. |
+| <img src="brand/feature-icons/blue/family.svg" width="28"> **The whole household** | Bank accounts, mutual funds, shares, PPF, FDs, loans, insurance, SIPs and cash in hand, for every member. |
+| <img src="brand/feature-icons/blue/goals.svg" width="28"> **Every rupee has a job** | Link accounts to goals like retirement, education and the emergency fund. Goal costs are adjusted for inflation, and the app tells you the monthly SIP needed to get there. |
+| <img src="brand/feature-icons/blue/journey.svg" width="28"> **See the journey** | One snapshot a month, kept automatically and frozen when the month ends. Watch net worth and each goal grow over the years. |
+| <img src="brand/feature-icons/blue/import.svg" width="28"> **Less typing** | Import CAS statements (PDF) from CAMS, KFintech, MF Central and CDSL. Review every change before it is saved. |
+| <img src="brand/feature-icons/blue/commitments.svg" width="28"> **Nothing slips** | Reminders for premiums, school fees, FD maturities and values you haven't updated in a while. |
+| <img src="brand/feature-icons/blue/reviews.svg" width="28"> **A calm routine** | Monthly, quarterly and annual checklists, plus a journal of the decisions you made and why. |
+| <img src="brand/feature-icons/blue/private.svg" width="28"> **Private by design** | Runs only on your computer. No outside network requests, no analytics. Only the last 4 digits of account numbers are stored. |
 
-On Linux use `start.sh` and `stop.sh`. On Windows use `start.bat` and `stop.bat`.
+Family Portfolio calculates and shows the numbers. It does not give investment advice, connect to your bank, or move money. The decisions stay yours.
+
+## Install
+
+You need **Node.js 20 or later**. Download the LTS version from [nodejs.org](https://nodejs.org).
+
+1. Click **Code → Download ZIP** on this page, unzip it, and move the folder somewhere permanent, such as Documents.
+2. Start the app:
+   - **Mac:** double-click `Start.command`. If macOS blocks it, right-click it and choose **Open**.
+   - **Windows:** double-click `start.bat`.
+   - **Linux:** run `./start.sh`.
+3. Your browser opens at `http://127.0.0.1:4810`. A short setup wizard asks for your household's name and members.
+
+The first start takes a minute while it sets itself up. To stop, use `Stop.command`, `stop.bat` or `stop.sh`.
+
+The [user guide](https://mkekre86.github.io/family-portfolio/) walks you through every step with screenshots, from gathering your papers to the 15-minute monthly routine.
 
 ## Try it with made-up data
 
 ```bash
+npm install
 npm run demo
 ```
 
-The demo uses its own database, `demo.db`, so it never touches your real figures.
+The demo has its own database, so it never touches your real figures.
 
-## The routine
+## Your data and privacy
 
-1. **Monthly or quarterly:** open **Update Values**, enter what changed and press **Save all**. This month's Journey updates itself, and it is frozen when the month ends.
-2. **Import:** alternatively, upload your CAS PDFs under **Import**. Review each proposed change, then commit.
-3. **Allocations:** give any unallocated money a goal. Tick several rows to give them one split together.
-4. **Reviews:** tick off the checklist and note any decisions.
-5. **Journey:** see how things have changed.
-
-## Where your data lives
-
-Your data is in `FamilyPortfolioData` in your home folder, outside the app folder. It survives stopping, restarting and upgrading.
-
-- **Backups** happen automatically on each start and before each import or change to a frozen Journey month. The newest 20 are kept in `FamilyPortfolioData/backups`.
-- **Export and restore** are under **Settings → Backup & data**.
-
-To change the port or data folder, copy `config.example.json` to `config.json` and edit it. The `FPT_DATA_DIR` and `FPT_PORT` environment variables also work.
-
-## Privacy and security
-
-- The app listens only on your own computer unless you turn on LAN mode.
-- It makes no outside network requests and has no analytics.
-- Only the last 4 characters of account, folio and policy numbers are stored. Imports match accounts using salted hashes.
+- Everything lives in one folder, `FamilyPortfolioData` in your home folder, separate from the app. It survives restarts and upgrades.
+- The app backs itself up on every start and before every import. The newest 20 backups are kept.
 - CAS PDFs and their passwords are read in memory and never saved.
-- **The database file is not encrypted.** Turn on **FileVault** (System Settings → Privacy & Security) to protect it if your Mac is lost or stolen.
-- Don't type full account numbers or passwords into Notes.
+- **The database file is not encrypted.** Turn on FileVault (Mac) or BitLocker (Windows) to protect it if your computer is lost.
+- **LAN mode** (optional) lets phones on your home Wi-Fi use the app, behind a PIN.
 
-### Using it from phones at home (optional)
-
-**Settings → LAN mode** lets devices on your Wi-Fi use the app. It requires a 4 to 8 digit PIN, and restarting the app turns it on. Traffic on your home network is not encrypted, so use it only on a Wi-Fi network you trust.
+See [Keep your data safe](https://mkekre86.github.io/family-portfolio/13-backup-privacy-phone.html) for details, and [SECURITY.md](SECURITY.md) to report a vulnerability.
 
 ## Upgrading
 
-Replace the app folder with the new version, keeping `FamilyPortfolioData` where it is. The database upgrades itself on the next start, after making a backup.
+Download the new version and replace the app folder. Keep `FamilyPortfolioData` where it is. The database upgrades itself on the next start, after making a backup.
+
+## Status and limits
+
+- Built for Indian households: rupees, lakhs and crores, SIPs, PPF and CAS statements.
+- CDSL-issued CAS statements have been tested against real statements. CAMS and KFintech layouts have been tested against synthetic samples only. NSDL-issued statements are not supported yet. [Sharing an anonymised layout](CONTRIBUTING.md#help-with-statement-formats) is the most useful contribution you can make.
 
 ## For developers
 
-```bash
-npm test
-```
+Express and SQLite on the back end, plain HTML, CSS and JavaScript modules on the front end. No framework and no build step.
 
 ```bash
-npm run dev
+npm install
+npm test       # runs the full test suite against temporary databases
+npm run dev    # restarts on change
 ```
 
-The user guide lives in `site/` as Markdown. After a screen changes, refresh its screenshots from the demo app with `npm run docs:screenshots` (needs Google Chrome). To retake only some, name them: `npm run docs:screenshots -- dashboard goals`. Pushing changes under `site/` to `main` republishes the guide through `.github/workflows/pages.yml`.
-
-To preview the guide before pushing, run `npm run docs:preview` and open http://127.0.0.1:4000/dashboard/. Pages rebuild as you save. It needs Ruby 3.3 (`brew install ruby@3.3`; Ruby 4 is too new for GitHub Pages' Jekyll) and installs the same `github-pages` gem GitHub uses into `scripts/docs-preview/vendor/` on first run.
-
-See `FAMILY_PORTFOLIO_SPEC.md` for requirements and `CLAUDE.md` for how the code is organised.
+- Requirements: [`FAMILY_PORTFOLIO_SPEC.md`](FAMILY_PORTFOLIO_SPEC.md)
+- How the code is organised: [`CLAUDE.md`](CLAUDE.md)
+- How to contribute: [`CONTRIBUTING.md`](CONTRIBUTING.md)
+- What changed: [`CHANGELOG.md`](CHANGELOG.md)
 
 ## License
 
-MIT
+[MIT](LICENSE). Free to use, change and share.

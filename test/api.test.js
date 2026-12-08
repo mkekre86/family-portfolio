@@ -30,6 +30,21 @@ test('health reports version and schema', () => withApp(async (app) => {
   assert.equal(h.schemaVersion, 12);
 }));
 
+test('the page links a favicon, a touch icon and a web app manifest whose icons are all served', () => withApp(async (app) => {
+  const root = app.base.replace(/\/api$/, '');
+  const page = await (await fetch(`${root}/`)).text();
+  const links = [...page.matchAll(/<link rel="(?:icon|apple-touch-icon|manifest)" href="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(links, ['icons/favicon.svg', 'icons/favicon-32.png', 'icons/apple-touch-icon.png', 'manifest.webmanifest']);
+  const manifest = await (await fetch(`${root}/manifest.webmanifest`)).json();
+  assert.equal(manifest.name, 'Family Portfolio');
+  assert.ok(manifest.icons.some((i) => i.purpose === 'maskable'));
+  for (const href of [...links, ...manifest.icons.map((i) => i.src), 'icons/mark.svg']) {
+    const res = await fetch(`${root}/${href}`);
+    assert.equal(res.status, 200, href);
+    assert.ok((await res.arrayBuffer()).byteLength > 100, href);
+  }
+}));
+
 test('AT-2 units × NAV through the API, 100% earmarked', () => withApp(async (app) => {
   const goal = await addGoal(app, 'Retirement');
   const acct = await addInvestmentAccount(app, 'Self');

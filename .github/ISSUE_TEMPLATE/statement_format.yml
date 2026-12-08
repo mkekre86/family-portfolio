@@ -1,0 +1,34 @@
+name: Statement format problem
+description: A CAS statement didn't import correctly.
+labels: [import]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Do not attach the PDF, even with parts blacked out.** PDFs keep hidden text. Describe the layout instead, replacing every name and number.
+  - type: dropdown
+    id: issuer
+    attributes:
+      label: Who issued the statement?
+      options: [CAMS, KFintech, MF Central, CDSL, NSDL, Other]
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Statement type
+      options: [Detailed (with transactions), Summary, Demat, Not sure]
+  - type: textarea
+    id: error
+    attributes:
+      label: What went wrong?
+      description: The message the app showed, or what was imported wrongly.
+    validations:
+      required: true
+  - type: textarea
+    id: shape
+    attributes:
+      label: Shape of the lines that failed
+      description: Copy the structure with every value replaced.
+      render: text
+      placeholder: "Folio No: XXXX1234   PAN: XXXXX9999X\nScheme Name - Direct Growth   ISIN: INF000X00000\nClosing Unit Balance: 0,000.000   NAV on DD-Mon-YYYY: INR 00.0000"

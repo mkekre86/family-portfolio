@@ -1,5 +1,5 @@
 // First-run wizard (FR-1, FR-2): household, then members, then optional starter goals.
-import { api, guard, h, toast } from '../lib.js';
+import { api, brand, guard, h, toast } from '../lib.js';
 
 const DEFAULTS = [
   { name: 'Self', kind: 'person', relation: 'Self', is_minor: 0 },
@@ -12,7 +12,7 @@ const DEFAULTS = [
 export function renderSetup(root, done) {
   const wizard = { step: 0, name: '', members: DEFAULTS.map((m) => ({ ...m })), starter: true };
   const box = h('div', { class: 'setup card' });
-  root.replaceChildren(box);
+  root.replaceChildren(h('div', { class: 'setup-brand' }, brand()), box);
 
   function go(step) { wizard.step = step; draw(); }
 

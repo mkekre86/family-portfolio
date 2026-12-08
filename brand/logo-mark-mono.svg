@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Family Portfolio">
+  <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 29 32 12l20 17" stroke-width="5"/>
+    <path d="M15 51l9-8 7 4 9-8" stroke-width="4.5"/>
+  </g>
+  <circle cx="44.5" cy="37.5" r="5.5" fill="currentColor"/>
+</svg>

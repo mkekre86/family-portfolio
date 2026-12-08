@@ -1,0 +1,22 @@
+name: Feature idea
+description: Suggest something that would help your household.
+labels: [idea]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe the situation, not the solution. "I want to see how much we spent on school fees over 3 years" is more useful than "add a chart".
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How do you imagine it working?
+  - type: checkboxes
+    id: fit
+    attributes:
+      label: Fit with the project
+      options:
+        - label: It works without the internet and without connecting to a bank or broker.
+        - label: It shows numbers rather than recommending what to buy or sell.

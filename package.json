@@ -1,7 +1,15 @@
 {
   "name": "family-portfolio",
   "version": "1.0.0",
-  "description": "Local, private family portfolio tracker with goal allocation and history.",
+  "description": "Every rupee your family owns, linked to a goal, tracked month by month. A private app that runs on your own computer.",
+  "homepage": "https://mkekre86.github.io/family-portfolio/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mkekre86/family-portfolio.git"
+  },
+  "bugs": {
+    "url": "https://github.com/mkekre86/family-portfolio/issues"
+  },
   "type": "module",
   "private": true,
   "license": "MIT",

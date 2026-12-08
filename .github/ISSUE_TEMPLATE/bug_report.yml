@@ -1,0 +1,39 @@
+name: Bug report
+description: Something doesn't work as the user guide says it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never paste real account numbers, figures, names or statements.** Use the demo data (`npm run demo`) to show the problem if you can.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what you saw instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Open Goals\n2. Click Add goal\n3. ..."
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: Shown under Settings.
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Computer
+      options: [Mac, Windows, Linux]
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser
+      placeholder: Safari 19, Chrome 140…

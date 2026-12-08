@@ -19,7 +19,7 @@ Node.js is a free program the app needs to run. You won't use it directly.
 
 ## Step 2: Download Family Portfolio
 
-1. Open the project's [GitHub page](https://github.com/mkekre86/dashboard).
+1. Open the project's [GitHub page](https://github.com/mkekre86/family-portfolio).
 2. Click the green **Code** button, then **Download ZIP**.
 3. Open the downloaded ZIP file. It creates a folder.
 4. Move that folder somewhere permanent, such as **Documents**. Don't leave it in Downloads, where it might get cleaned up.

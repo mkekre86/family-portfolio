@@ -624,7 +624,7 @@ Priority: **P1** = MVP, must ship · **P2** = next · **P3** = later
 
 ## 8. Screens and navigation
 
-Responsive layout: a top bar with the household name (updated as soon as it is saved in Settings) and the as-of date picker. Navigation is a **side menu on wide screens (≥ 900 px)** and a **bottom tab bar plus "More" menu on phones**.
+Responsive layout: the logo and product name at the top of the side menu (and above the setup and PIN screens), a top bar with the household name (updated as soon as it is saved in Settings) and the as-of date picker. Navigation is a **side menu on wide screens (≥ 900 px)** and a **bottom tab bar plus "More" menu on phones**.
 
 | Screen | Main contents |
 |---|---|
@@ -645,6 +645,7 @@ Responsive layout: a top bar with the household name (updated as soon as it is s
 - Real `<button>`, `<label>` and `<input>` elements. Fully usable with the keyboard.
 - Touch targets ≥ 44 px. Tables scroll horizontally inside their container on phones.
 - No external network requests at all (fonts, CDNs, analytics).
+- Branding: the logo mark (`public/icons/mark.svg`), an SVG favicon with a 32 px PNG fallback, an Apple touch icon and a web app manifest (`public/manifest.webmanifest`), so a phone in LAN mode can add the app to its home screen with its icon. The brand guide and source artwork live in `brand/` (`brand/BRAND.md`).
 
 ---
 
@@ -716,7 +717,11 @@ All money in requests and responses is in **paise (integers)**. The UI converts.
 ```
 family-portfolio/
 ├── README.md                 # non-technical install & use guide (macOS first; Windows/Linux notes)
+├── CONTRIBUTING.md  SECURITY.md  CODE_OF_CONDUCT.md  CHANGELOG.md
 ├── LICENSE                   # MIT
+├── brand/                    # logo, icons, social preview, brand guide (BRAND.md), launch kit (LAUNCH.md)
+├── site/                     # user guide (GitHub Pages)
+├── .github/                  # Pages workflow, issue forms, pull request template
 ├── package.json              # scripts: start, dev, test, backup
 ├── config.example.json       # { "port": 4810, "dataDir": "~/FamilyPortfolioData", "openBrowser": true }
 ├── Start.command  Stop.command        # macOS launchers (chmod +x)
@@ -736,6 +741,7 @@ family-portfolio/
 │   └── migrations/001_init.sql, 002_seed_lookups.sql, 003_seed_checklists.sql
 ├── public/
 │   ├── index.html            # single-page shell
+│   ├── manifest.webmanifest  # web app manifest; icons in icons/
 │   ├── css/app.css
 │   ├── js/app.js             # hash router, fetch wrapper, formatters
 │   ├── js/views/*.js         # one module per screen

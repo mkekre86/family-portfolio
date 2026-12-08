@@ -77,7 +77,7 @@ npm run docs:screenshots -- <name> <name> ...
 ## 6. Check the result
 
 1. Run `npm test`. It must pass.
-2. Run `npm run docs:preview` and open http://127.0.0.1:4000/dashboard/.
+2. Run `npm run docs:preview` and open http://127.0.0.1:4000/family-portfolio/.
    - Read the changed pages.
    - Click their links and anchors.
    - Search for the new terms.

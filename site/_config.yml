@@ -1,9 +1,10 @@
 # GitHub Pages settings for the user guide. Built by .github/workflows/pages.yml.
 # The pages themselves are plain Markdown; only the title and menu order live in each page's front matter.
 title: Family Portfolio
-description: A private app for tracking your family's money and goals. Step-by-step user guide.
+description: Every rupee your family owns, linked to a goal, tracked month by month. Step-by-step user guide.
 url: https://mkekre86.github.io
-baseurl: /dashboard
+baseurl: /family-portfolio
+logo: /images/brand/logo.svg
 
 remote_theme: just-the-docs/just-the-docs@v0.10.1
 plugins:
@@ -20,7 +21,7 @@ back_to_top: true
 back_to_top_text: Back to top
 
 aux_links:
-  Get the app on GitHub: https://github.com/mkekre86/dashboard
+  Get the app on GitHub: https://github.com/mkekre86/family-portfolio
 aux_links_new_tab: true
 
 footer_content: All screenshots use made-up demo data. Family Portfolio calculates and shows numbers; it does not give investment advice.

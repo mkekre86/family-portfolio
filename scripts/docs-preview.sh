@@ -1,5 +1,5 @@
 #!/bin/bash
-# Preview the user guide at http://127.0.0.1:4000/dashboard/ (Ctrl+C to stop).
+# Preview the user guide at http://127.0.0.1:4000/family-portfolio/ (Ctrl+C to stop).
 # Needs Ruby 3.3:  brew install ruby@3.3   (Ruby 4 is too new for GitHub Pages' Jekyll)
 set -e
 cd "$(dirname "$0")/.."

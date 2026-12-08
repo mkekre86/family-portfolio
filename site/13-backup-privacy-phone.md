@@ -52,6 +52,8 @@ Normally only the computer running the app can open it. To use it from phones an
 
 The app adapts to the phone screen, with a menu bar at the bottom.
 
+To open it like an app, add it to your home screen: in Safari tap **Share**, then **Add to Home Screen**; in Chrome on Android open the **⋮** menu and choose **Add to Home screen**. It gets the Family Portfolio icon. It still works only while you are on your home Wi-Fi and the computer is running the app.
+
 ![The Dashboard on a phone](images/phone-dashboard.png)
 
 > Use LAN mode only on Wi-Fi you trust. Traffic on your home network isn't encrypted.

@@ -1,4 +1,4 @@
-# Publishes the user guide in site/ to GitHub Pages: https://mkekre86.github.io/dashboard/
+# Publishes the user guide in site/ to GitHub Pages: https://mkekre86.github.io/family-portfolio/
 # One-time setup on GitHub: Settings → Pages → Source → "GitHub Actions".
 name: Publish user guide
 

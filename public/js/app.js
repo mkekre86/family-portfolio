@@ -1,5 +1,5 @@
 // Application shell: first-run check, layout, navigation and hash router.
-import { api, fmt, h, installTips, monthEndIso, state, guard } from './lib.js';
+import { api, brand, fmt, h, installTips, monthEndIso, state, guard } from './lib.js';
 import { renderSetup } from './views/setup.js';
 import { renderLogin } from './views/login.js';
 import { renderDashboard } from './views/dashboard.js';
@@ -115,7 +115,7 @@ function renderShell(root) {
   } }, monthOptions().map((m) => h('option', { value: m }, fmt.month(m))));
   content = h('main', { class: 'content' });
   root.replaceChildren(h('div', { class: 'layout' },
-    h('nav', { class: 'side', 'aria-label': 'Main' }, h('div', { class: 'brand' }, 'Family Portfolio'), NAV.map(([id, label]) => navAnchor(id, label, 'nav-link'))),
+    h('nav', { class: 'side', 'aria-label': 'Main' }, brand(), NAV.map(([id, label]) => navAnchor(id, label, 'nav-link'))),
     h('div', { class: 'main' },
       h('header', { class: 'topbar' },
         h('div', { class: 'title' }, householdName, state.demo ? h('span', { class: 'demo' }, 'Demo data') : null),

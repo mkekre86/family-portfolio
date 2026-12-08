@@ -18,6 +18,9 @@ export function h(tag, props = {}, ...children) {
   return el;
 }
 
+// The logo and product name, shown in the side menu and above the setup and PIN screens.
+export const brand = () => h('div', { class: 'brand' }, h('img', { src: 'icons/mark.svg', alt: '', width: 28, height: 28 }), 'Family Portfolio');
+
 export class ApiFailure extends Error {
   constructor(status, body) {
     super(body?.error?.message ?? `Request failed (${status})`);

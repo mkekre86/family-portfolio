@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: User guide and FAQ
+    url: https://mkekre86.github.io/family-portfolio/14-faq.html
+    about: Most "how do I…" questions are answered here.
+  - name: Report a security problem
+    url: https://github.com/mkekre86/family-portfolio/security/advisories/new
+    about: Please report vulnerabilities privately, not as an issue.

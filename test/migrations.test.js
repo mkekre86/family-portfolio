@@ -80,3 +80,12 @@ test('012 keeps every allocation and lets cash places be allocated', () => {
   assert.throws(() => add('loan'), /CHECK/);
   assert.equal(db.prepare("SELECT value FROM setting WHERE key = 'cash_update_months'").get()?.value, '6');
 });
+
+test('013 keeps every bill and policy and adds an empty Paid from account', () => {
+  const db = databaseAt(12);
+  db.prepare("INSERT INTO commitment (item, category, amount_per_payment_paise, frequency, created_at, updated_at) VALUES ('Fees', 'School Fees', 100, 'Annual', 'x', 'x')").run();
+  db.prepare("INSERT INTO insurance_policy (policy_type, annual_premium_paise, created_at, updated_at) VALUES ('Term Life', 200, 'x', 'x')").run();
+  run(db, files.find((f) => f.startsWith('013_')));
+  assert.deepEqual(db.prepare('SELECT item, paid_from_bank_account_id FROM commitment').all(), [{ item: 'Fees', paid_from_bank_account_id: null }]);
+  assert.deepEqual(db.prepare('SELECT policy_type, paid_from_bank_account_id FROM insurance_policy').all(), [{ policy_type: 'Term Life', paid_from_bank_account_id: null }]);
+});

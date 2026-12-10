@@ -27,7 +27,7 @@ test('AT-11 setup wizard runs once', () => withApp(async (app) => {
 test('health reports version and schema', () => withApp(async (app) => {
   const h = await must(app.get('/health'));
   assert.equal(h.status, 'ok');
-  assert.equal(h.schemaVersion, 12);
+  assert.equal(h.schemaVersion, 13);
 }));
 
 test('the page links a favicon, a touch icon and a web app manifest whose icons are all served', () => withApp(async (app) => {
@@ -572,4 +572,45 @@ test('FR-40a cash in hand is flagged once the reminder period passes, and the pe
   assert.ok(!(await types('2026-11-10')).includes('cash_update_due'));
   assert.equal((await app.put('/settings', { cash_update_months: 0 })).status, 400);
   assert.equal((await app.put('/settings', { cash_update_months: 1.5 })).status, 400);
+}));
+
+test('FR-19d a bill or premium can say which account pays it, flagged when that account is outside the pool', () => withApp(async (app) => {
+  const self = memberId(app, 'Self');
+  const goal = await addGoal(app, 'Annual Commitments', { cost_mode: 'annual_commitments', cost_today_paise: 0, target_year: null });
+  const bank = (purpose, last4) => must(app.post('/bank-accounts', { owner_member_id: self, bank_name: 'Sample Bank', account_type: 'Savings', purpose, account_last4: last4 }));
+  const pool = await bank('Annual Commitments', '3333');
+  const part = await bank('Household', '4444');
+  const salary = await bank('Salary', '1111');
+  for (const b of [pool, part, salary]) await must(app.post(`/bank-accounts/${b.id}/balances`, { asOfDate: D, balance: 1000000 }));
+  await must(app.put(`/allocations/bank_account/${pool.id}`, { effectiveFrom: D, splits: [{ goalId: goal.id, pct: 1 }] }));
+  await must(app.put(`/allocations/bank_account/${part.id}`, { effectiveFrom: D, splits: [{ goalId: goal.id, pct: 0.3 }] }));
+
+  const bill = (item, paid) => must(app.post('/commitments', { item, category: 'School Fees', amount_per_payment_paise: 100000, frequency: 'Annual', next_due_date: '2026-12-20', paid_from_bank_account_id: paid }));
+  await bill('Fees', pool.id);
+  await bill('Tax', part.id);
+  await bill('Club', salary.id);
+  await bill('Repairs', null);
+  await must(app.post('/insurance', { policy_type: 'Term Life', annual_premium_paise: 50000, next_due_date: '2026-12-25', paid_from_bank_account_id: salary.id }));
+
+  const list = await must(app.get('/commitments'));
+  assert.equal(list.find((c) => c.item === 'Fees').paid_from_label, 'Self - Sample Bank - Savings - Annual Commitments - ••3333');
+  assert.equal(list.find((c) => c.item === 'Repairs').paid_from_label, null);
+  assert.match((await must(app.get('/insurance')))[0].paid_from_label, /••1111$/);
+
+  const before = await dashboard(app, D);
+  const rows = Object.fromEntries(before.annual_commitments.map((r) => [r.item, r.paid_from]));
+  assert.deepEqual([rows.Fees.in_pool, rows.Tax.in_pool, rows.Club.in_pool, rows.Repairs], [true, true, false, null]);
+  assert.equal(rows['Term Life'].in_pool, false);
+
+  // A label only: the same figures without any tags.
+  for (const c of list) await must(app.put(`/commitments/${c.id}`, { paid_from_bank_account_id: null }));
+  const after = await dashboard(app, D);
+  assert.equal(after.summary.sinking_fund_balance_paise, before.summary.sinking_fund_balance_paise);
+  assert.deepEqual(after.annual_commitments.map((r) => r.coverage.status), before.annual_commitments.map((r) => r.coverage.status));
+
+  // An account still tagged on an active premium can't be deleted; a deactivated one keeps its label.
+  assert.equal((await app.del(`/bank-accounts/${salary.id}`)).status, 409);
+  await must(app.put(`/bank-accounts/${salary.id}`, { is_active: 0 }));
+  assert.match((await must(app.get('/insurance')))[0].paid_from_label, /\(inactive\)$/);
+  assert.equal((await dashboard(app, D)).annual_commitments.find((r) => r.item === 'Term Life').paid_from.active, false);
 }));

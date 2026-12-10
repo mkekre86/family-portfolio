@@ -77,9 +77,10 @@ export async function seedDemo(db) {
     insert('sip', { owner_member_id: spouse, scheme_name: 'Sample Nifty 50 Index Fund', holding_id: index, monthly_amount_paise: 15000 * RUPEE, instalment_amount_paise: 15000 * RUPEE, debit_bank_account_id: salary, debit_day: 10, goal_id: goals['Child 1 Higher Education'], ...ts });
     insert('insurance_policy', { policy_type: 'Term Life', insurer: 'Sample Life', policyholder_member_id: self, sum_insured_paise: 20000000 * RUPEE, annual_premium_paise: 22000 * RUPEE, next_due_date: addDays(today, 30), ...ts });
     insert('insurance_policy', { policy_type: 'Health - Family Floater', insurer: 'Example Health', members_covered: 'Self, Spouse, Child 1', sum_insured_paise: 1500000 * RUPEE, annual_premium_paise: 28000 * RUPEE, next_due_date: addDays(today, 150), ...ts });
-    insert('commitment', { item: 'School fees', category: 'School Fees', amount_per_payment_paise: 60000 * RUPEE, frequency: 'Quarterly', next_due_date: addDays(today, 20), ...ts });
+    // FR-19d: School fees are paid from the Annual Commitments account; Property tax from Salary, outside the pool.
+    insert('commitment', { item: 'School fees', category: 'School Fees', amount_per_payment_paise: 60000 * RUPEE, frequency: 'Quarterly', next_due_date: addDays(today, 20), paid_from_bank_account_id: sinking, ...ts });
     // FR-19c: a large bill soon after the school fees, so the Covered column shows a shortfall.
-    insert('commitment', { item: 'Property tax', category: 'Property Tax / Society', amount_per_payment_paise: 120000 * RUPEE, frequency: 'Annual', next_due_date: addDays(today, 45), ...ts });
+    insert('commitment', { item: 'Property tax', category: 'Property Tax / Society', amount_per_payment_paise: 120000 * RUPEE, frequency: 'Annual', next_due_date: addDays(today, 45), paid_from_bank_account_id: salary, ...ts });
     insert('commitment', { item: 'Society maintenance', category: 'Property Tax / Society', amount_per_payment_paise: 36000 * RUPEE, frequency: 'Annual', next_due_date: addDays(today, 200), ...ts });
 
     dates.forEach((d, i) => {

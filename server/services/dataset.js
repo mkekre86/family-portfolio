@@ -44,6 +44,8 @@ export function loadDataset(db, D) {
       JOIN member m ON m.id = h.owner_member_id`).all(), holdingObs),
     cashPlaces: withObs(db.prepare(`SELECT c.*, m.name AS owner_name FROM cash_place c
       JOIN member m ON m.id = c.owner_member_id WHERE c.is_active = 1`).all(), cashObs),
+    // Every bank account, closed ones included, so a bill's "Paid from" label (FR-19d) never goes blank.
+    allBanks: db.prepare('SELECT b.*, m.name AS owner_name FROM bank_account b JOIN member m ON m.id = b.owner_member_id').all(),
     investmentAccounts: db.prepare('SELECT id, nominee_registered FROM investment_account WHERE is_active = 1').all(),
     liabilities: withObs(db.prepare('SELECT * FROM liability WHERE is_active = 1').all(), liabilityObs),
     goals: db.prepare('SELECT * FROM goal ORDER BY sort_order, id').all(),

@@ -49,6 +49,9 @@ If you pay your yearly bills in date order from what you've saved, plus the mont
 **Why isn't the Annual Commitments goal in the Dashboard's goals table?**
 Yearly bills have their own **Annual commitments** table on the Dashboard, which lists each bill with its next due date. The goal is still on the **Goals** page. See [The annual commitments table](10-dashboard.md#the-annual-commitments-table).
 
+**Can I see which account pays which bill?**
+Yes. Edit the bill (or the insurance policy) in Cash Commitments and choose **Paid from**. The account then shows in the list and under the bill on the Dashboard. It's a label: the money for all yearly bills is still one pool, the accounts allocated to the Annual Commitments goal. A **Not in pool** badge means the bill is paid from an account outside that pool. See [Which account pays each bill?](10-dashboard.md#which-account-pays-each-bill)
+
 **Why does an account have a purpose and an allocation?**
 The purpose is a label for what a bank account is used for. It appears in the account's name. The allocation decides how much of the money counts towards which goal, and so what shows as **Saved for annual commitments**: a Household account allocated 30% to the Annual Commitments goal adds 30% of its balance. It can split one account across goals, leave part unallocated, cover investments too, and keep its history by date. For **Emergency** and **Annual Commitments** accounts you don't need to do both: saving the account allocates it 100% to the matching goal.
 

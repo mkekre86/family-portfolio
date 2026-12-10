@@ -40,6 +40,8 @@ The SIP list shows each SIP's **debit account**, which includes the owner's name
 
 These are big regular payments that aren't monthly: school fees, society maintenance, property tax, subscriptions. Enter each with its **amount per payment**, **frequency** and **next due** date.
 
+Optionally choose **Paid from**: the bank account the bill is paid from. It appears in the list and under the bill on the Dashboard, so you can see at a glance which account pays what. It's only a label: it doesn't move or earmark any money. If that account isn't allocated to the Annual Commitments goal, the Dashboard marks the bill **Not in pool**, because the money it's paid from isn't counted as saved for these bills.
+
 > **Don't add insurance premiums here.** Record each policy once, on the [Insurance](#insurance) tab. Its premium is already counted in your annual commitments, so adding it here as well would count it twice.
 
 ![The list of annual commitments](images/commitments-annual.png)
@@ -50,7 +52,7 @@ The app adds these up, together with the premiums from the Insurance tab, into t
 
 ### How annual commitments work
 
-"Annual commitments" is the name for your yearly bills **and** for the money you save to pay them. (Finance books call that money a *sinking fund*.) It fits together in five steps:
+"Annual commitments" is the name for your yearly bills **and** for the money you save to pay them. (Finance books call that money a *sinking fund*.) It fits together in these steps:
 
 | Step | Where | Demo example |
 |---|---|---|
@@ -59,6 +61,7 @@ The app adds these up, together with the premiums from the Insurance tab, into t
 | 3. Set aside the monthly amount | Your bank, by standing instruction | ₹37,167 a month |
 | 4. Keep it somewhere, ideally one account with purpose **Annual Commitments** | [Accounts](04-add-accounts.md) | Sample Bank ••3333, plus part of a household account at Example Bank ••4444 |
 | 5. Allocate that money to the **Annual Commitments** goal. The app does this for you when you save an account with that purpose | [Allocations](06-allocate-money.md) | ••3333 100%, ••4444 30% |
+| 6. Optionally, set **Paid from** on each bill and policy | Here, and on the Insurance tab | School fees from ••3333; property tax from the salary account, which shows **Not in pool** |
 
 The starter goal **Annual Commitments** takes the yearly total as its cost, so after step 5 the goal shows how much of this year's bills you've already saved for.
 
@@ -69,7 +72,7 @@ The starter goal **Annual Commitments** takes the yearly total as its cost, so a
 
 Record each policy's type, insurer, **sum insured**, **annual premium** and **next due** date. Tick **Employer-provided cover** for policies your employer pays for. These count towards your cover, but not towards your costs.
 
-Every other active policy's **annual premium** is added to your annual commitments and to the amount to set aside each month. If you pay a premium monthly or quarterly, enter the total for the year.
+Every other active policy's **annual premium** is added to your annual commitments and to the amount to set aside each month. If you pay a premium monthly or quarterly, enter the total for the year. Like a bill, a policy can say which account it's **Paid from**.
 
 ![The list of insurance policies](images/commitments-insurance.png)
 

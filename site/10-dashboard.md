@@ -88,6 +88,10 @@ Below the goals, the Dashboard lists every yearly bill: each one from [Cash Comm
 
 The **Total** row adds up the year and the monthly set-aside. It matches the **Annual commitments** tile.
 
+### Which account pays each bill?
+
+If you've set **Paid from** on a bill or policy in [Cash Commitments](07-cash-commitments.md#annual-commitments), the account appears under the bill's name, for example *Paid from Self - Sample Bank - Savings - Annual Commitments - ••3333*. A **Not in pool** badge means that account isn't allocated to the Annual Commitments goal, so its money isn't counted as saved for these bills. Either allocate the account (or part of it) on [Allocations](06-allocate-money.md), or pay the bill from an account that is.
+
 ### Will each bill be paid on time?
 
 The **Covered?** column imagines paying your bills one after another, soonest first, out of what's **saved for annual commitments**. Each bill needs its own payment **plus every payment due before it** in the next 12 months, including the later instalments of quarterly or monthly bills. By the bill's due date you'll also have put aside the monthly amount for each whole month until then.

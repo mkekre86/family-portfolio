@@ -315,6 +315,7 @@ CREATE TABLE insurance_policy (
   policy_end_date TEXT,
   nominee TEXT,
   is_employer_cover INTEGER NOT NULL DEFAULT 0,    -- counted in cover totals, not in premiums
+  paid_from_bank_account_id INTEGER REFERENCES bank_account(id),  -- FR-19d label, migration 013
   is_active INTEGER NOT NULL DEFAULT 1,
   notes TEXT,
   created_at TEXT NOT NULL, updated_at TEXT NOT NULL
@@ -329,6 +330,7 @@ CREATE TABLE commitment (                          -- annual / recurring outflow
   amount_per_payment_paise INTEGER NOT NULL,
   frequency TEXT NOT NULL,                         -- lookup frequency
   next_due_date TEXT,
+  paid_from_bank_account_id INTEGER REFERENCES bank_account(id),  -- FR-19d label, migration 013
   is_active INTEGER NOT NULL DEFAULT 1,
   notes TEXT,
   created_at TEXT NOT NULL, updated_at TEXT NOT NULL
@@ -596,6 +598,7 @@ Priority: **P1** = MVP, must ship · **P2** = next · **P3** = later
 - **FR-19a** Goals whose `cost_mode = annual_commitments` are left out of the Dashboard goals table, and out of its status counts. They still appear on the Goals page and in snapshots. Instead, an **Annual commitments** table (`annualCommitmentItems` in `calc.js`, returned as `annual_commitments` by `GET /dashboard`) lists one row per active commitment and per active, non-employer policy with a premium. Its columns are item (premiums show policy type and insurer), category, frequency, each payment, a year (`amount × per_year(frequency)`), set aside a month (a year ÷ 12) and next due, with "Overdue" when that date is past. Rows are ordered by next due, and rows with no date come last. A total row matches §6.4's annual commitments. Above the table: the yearly total, the monthly set-aside, and what is saved (FR-19b). Each column header has a one-line explanation (`ANNUAL_COLUMN_TIPS`).
 - **FR-19b Saved for annual commitments:** `Σ value(a, D) × (share of a allocated to active goals with cost_mode = annual_commitments)` over every asset (bank accounts of any purpose, holdings, cash in hand), so it equals those goals' earmarked total. `GET /dashboard` returns it as `summary.sinking_fund_balance_paise` with `sinking_fund_basis = 'allocation'`, and the parts as `annual_saved` (`{kind, id, label, pct, saved_paise}`). With no such goal, nothing can be allocated, so bank accounts with purpose "Annual Commitments" count in full (`basis = 'purpose'`). The Dashboard tile and table line and the Cash Commitments summary (`GET /commitments/summary`: `saved_paise`, `saved_basis`, `saved_accounts`) all show this figure; a partly allocated asset is listed with its %. The "not allocated" alert (§6.5) still uses the purpose.
 - **FR-19c Covered column:** the Annual commitments table's last column, *Covered?* (`annualCommitmentsCoverage` in `calc.js`, as `coverage` on each `annual_commitments` row). Bills are paid in next-due order. For a bill due on date d: `needed` = every payment due on or before d, counting each bill's next payment plus its later instalments (every `12 ÷ per_year` months) up to D + 12 months; `set_aside` = monthly set-aside (§6.4, annual ÷ 12) × whole months from D to d (0 if overdue); `saved` = FR-19b. Status: *Covered* if needed ≤ saved, *On track* if needed ≤ saved + set_aside, else *Short* by `needed − saved − set_aside`. A bill with no next due date shows *Add a due date*. Each status is a word in a badge, with a tip giving the sums.
+- **FR-19d Paid from:** commitments and insurance policies have an optional `paid_from_bank_account_id` (migration 013), chosen from active bank accounts (a deactivated one already set stays, marked "(inactive)"). Lists return `paid_from_label`; each `annual_commitments` row returns `paid_from` = `{id, label, active, in_pool}`, where `in_pool` is whether the account is allocated, even partly, to an active `annual_commitments` goal on D (null when there is no such goal). The Dashboard shows "Paid from {label}" under the item and a *Not in pool* badge when `in_pool` is false. A label only: it changes no saved, earmarked or covered figure. A bank account tagged on an active bill or policy can't be deleted (deactivate instead).
 - **FR-20** "Values last updated {date} ({n} days ago)", and an alert when it's more than 31 days.
 
 ### 7.7 Reviews and decisions (P1)

@@ -97,11 +97,12 @@ export function annualCommitmentItems(commitments, policies, perYear) {
     ...commitments.filter((c) => c.is_active).map((c) => ({
       kind: 'commitment', id: c.id, item: c.item, category: c.category, frequency: c.frequency,
       per_payment_paise: c.amount_per_payment_paise, yearly_paise: c.amount_per_payment_paise * (perYear[c.frequency] ?? 1),
-      next_due_date: c.next_due_date ?? null,
+      next_due_date: c.next_due_date ?? null, paid_from_bank_account_id: c.paid_from_bank_account_id ?? null,
     })),
     ...policies.filter((p) => p.is_active && !p.is_employer_cover && p.annual_premium_paise).map((p) => ({
       kind: 'premium', id: p.id, item: [p.policy_type, p.insurer].filter(Boolean).join(', '), category: 'Insurance premium', frequency: 'Annual',
       per_payment_paise: p.annual_premium_paise, yearly_paise: p.annual_premium_paise, next_due_date: p.next_due_date ?? null,
+      paid_from_bank_account_id: p.paid_from_bank_account_id ?? null,
     })),
   ];
   for (const r of rows) r.monthly_paise = Math.round(r.yearly_paise / 12);
@@ -261,6 +262,21 @@ function annualCommitmentsSaved(assets, goals) {
   return { basis: 'purpose', items };
 }
 
+/**
+ * FR-19d: each bill's "Paid from" account, and whether that account is in the Annual Commitments pool
+ * (allocated, even partly, to an active Annual Commitments goal). `in_pool` is null when there is no such goal.
+ * A label only: it changes no figure.
+ */
+function annualPaidFrom(rows, banks, saved) {
+  const byId = new Map(banks.map((b) => [b.id, b]));
+  const pool = new Set(saved.items.filter((x) => x.kind === 'bank_account').map((x) => x.id));
+  for (const r of rows) {
+    const b = byId.get(r.paid_from_bank_account_id);
+    r.paid_from = b ? { id: b.id, label: bankLabel(b), active: Boolean(b.is_active), in_pool: saved.basis === 'allocation' ? pool.has(b.id) : null } : null;
+  }
+  return rows;
+}
+
 function sumMap(map, key, amount) {
   map.set(key, (map.get(key) ?? 0) + amount);
 }
@@ -376,8 +392,8 @@ export function computeDashboard(data, D) {
     summary,
     goals: goalRows,
     status_counts: statusCounts,
-    annual_commitments: annualCommitmentsCoverage(annualCommitmentItems(commitments, policies, perYear),
-      { saved: sinkingBalance, monthly: Math.round(annualCommitments / 12), perYear, D }),
+    annual_commitments: annualPaidFrom(annualCommitmentsCoverage(annualCommitmentItems(commitments, policies, perYear),
+      { saved: sinkingBalance, monthly: Math.round(annualCommitments / 12), perYear, D }), data.allBanks ?? data.banks, annualSaved),
     annual_saved: annualSaved.items,
     breakdowns: {
       owner: [...byOwner].map(([key, value_paise]) => ({ key, value_paise })).sort((a, b) => b.value_paise - a.value_paise),

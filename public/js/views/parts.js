@@ -95,6 +95,15 @@ export const ANNUAL_COLUMN_TIPS = {
   'Covered?': 'Whether the money saved for annual commitments will pay this bill on time. Bills are paid in date order, and the monthly set-aside adds up until each due date.',
 };
 
+const NOT_IN_POOL_TIP = 'This account is not allocated to the Annual Commitments goal, so its money is not counted as saved for these bills. Allocate it on the Allocations page.';
+
+/** FR-19d: the account a bill is paid from, flagged when that account is outside the Annual Commitments pool. */
+function paidFromLine(p) {
+  if (!p) return null;
+  return h('div', { class: 'muted small' }, `Paid from ${p.label}${p.active ? '' : ' (inactive)'}`,
+    p.in_pool === false ? h('span', { class: 'badge status-warn', style: 'margin-left:.4rem', ...tipProps(NOT_IN_POOL_TIP) }, 'Not in pool') : null);
+}
+
 /** FR-19c: a word for each status, so colour never carries the meaning on its own. */
 function coverageCell(c, dueDate) {
   if (!c || c.status === 'no_date') return h('td', { class: 'muted' }, 'Add a due date');
@@ -116,7 +125,7 @@ export function annualCommitmentsTable(rows, asOf) {
   const sum = (k) => rows.reduce((s, r) => s + r[k], 0);
   return table(headers, [
     ...rows.map((r) => h('tr', {},
-      h('td', {}, r.item, h('div', { class: 'muted small' }, r.category)), h('td', {}, r.frequency),
+      h('td', {}, r.item, h('div', { class: 'muted small' }, r.category), paidFromLine(r.paid_from)), h('td', {}, r.frequency),
       num(fmt.inr(r.per_payment_paise)), num(fmt.inr(r.yearly_paise)), num(fmt.inr(r.monthly_paise)),
       h('td', { style: 'white-space:nowrap' }, r.next_due_date ? fmt.date(r.next_due_date) : '—',
         r.next_due_date && r.next_due_date < asOf ? h('div', { class: 'muted small' }, 'Overdue') : null),

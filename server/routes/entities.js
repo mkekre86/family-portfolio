@@ -73,7 +73,11 @@ export function bankAccountsRouter(ctx) {
       notes,
       is_active: { ...active, default: 1 },
     },
-    references: [{ table: 'sip', column: 'debit_bank_account_id', active: 'is_active = 1', label: 'SIPs' }],
+    references: [
+      { table: 'sip', column: 'debit_bank_account_id', active: 'is_active = 1', label: 'SIPs' },
+      { table: 'commitment', column: 'paid_from_bank_account_id', active: 'is_active = 1', label: 'annual commitments' },
+      { table: 'insurance_policy', column: 'paid_from_bank_account_id', active: 'is_active = 1', label: 'insurance' },
+    ],
     afterSave: (db, row, existing) => autoAllocateByPurpose(db, row, existing),
   });
   router.get('/:id/balances', (req, res) => res.json(latestFirst(ctx.db, 'bank_balance', 'bank_account_id', requireInt(req.params.id))));
@@ -311,11 +315,19 @@ export function sipsRouter(ctx) {
   });
 }
 
+// FR-19d: a bill's or policy's "Paid from" account, shown by its full label like a SIP's debit account.
+const PAID_FROM_SQL = `LEFT JOIN bank_account pb ON pb.id = x.paid_from_bank_account_id LEFT JOIN member pbm ON pbm.id = pb.owner_member_id`;
+const PAID_FROM_COLS = 'pb.bank_name AS pf_bank, pb.account_type AS pf_type, pb.purpose AS pf_purpose, pb.account_last4 AS pf_last4, pb.is_active AS pf_active, pbm.name AS pf_owner';
+const withPaidFrom = ({ pf_bank, pf_type, pf_purpose, pf_last4, pf_active, pf_owner, ...r }) => ({ ...r,
+  paid_from_label: r.paid_from_bank_account_id
+    ? bankLabel({ owner_name: pf_owner, bank_name: pf_bank, account_type: pf_type, purpose: pf_purpose, account_last4: pf_last4 }) + (pf_active ? '' : ' (inactive)')
+    : null });
+
 export function insuranceRouter(ctx) {
   return crudRouter(ctx, {
     table: 'insurance_policy',
-    list: (db) => db.prepare(`SELECT p.*, m.name AS policyholder_name FROM insurance_policy p
-      LEFT JOIN member m ON m.id = p.policyholder_member_id ORDER BY p.id`).all(),
+    list: (db) => db.prepare(`SELECT x.*, m.name AS policyholder_name, ${PAID_FROM_COLS} FROM insurance_policy x
+      LEFT JOIN member m ON m.id = x.policyholder_member_id ${PAID_FROM_SQL} ORDER BY x.id`).all().map(withPaidFrom),
     fields: {
       policy_type: { type: 'lookup', category: 'policy_type', required: true },
       insurer: { type: 'text', max: 80 },
@@ -330,6 +342,7 @@ export function insuranceRouter(ctx) {
       policy_end_date: { type: 'date' },
       nominee: { type: 'text', max: 80 },
       is_employer_cover: { type: 'bool', default: 0 },
+      paid_from_bank_account_id: { type: 'fk', table: 'bank_account' },
       is_active: { ...active, default: 1 },
       notes,
     },
@@ -350,8 +363,8 @@ export function commitmentsRouter(ctx) {
   });
   router.use(crudRouter(ctx, {
     table: 'commitment',
-    list: (db) => db.prepare(`SELECT c.*, m.name AS for_member_name FROM commitment c
-      LEFT JOIN member m ON m.id = c.for_member_id ORDER BY c.next_due_date IS NULL, c.next_due_date, c.id`).all(),
+    list: (db) => db.prepare(`SELECT x.*, m.name AS for_member_name, ${PAID_FROM_COLS} FROM commitment x
+      LEFT JOIN member m ON m.id = x.for_member_id ${PAID_FROM_SQL} ORDER BY x.next_due_date IS NULL, x.next_due_date, x.id`).all().map(withPaidFrom),
     fields: {
       item: { type: 'text', required: true, max: 120 },
       category: { type: 'lookup', category: 'commitment_category', required: true },
@@ -360,6 +373,7 @@ export function commitmentsRouter(ctx) {
       amount_per_payment_paise: { type: 'money', required: true },
       frequency: { type: 'lookup', category: 'frequency', required: true },
       next_due_date: { type: 'date' },
+      paid_from_bank_account_id: { type: 'fk', table: 'bank_account' },
       is_active: { ...active, default: 1 },
       notes,
     },

@@ -64,32 +64,37 @@ async function annualSummary() {
     h('p', {}, saved));
 }
 
-const commitments = (el, c) => crudSection(el, {
+// FR-19d: which account pays a bill or premium. A label only; the Dashboard says if it is outside the pool.
+const paidFromField = (banks, row) => ({ name: 'paid_from_bank_account_id', label: 'Paid from', type: 'select', numeric: true, wide: true,
+  options: debitAccounts(banks, row?.paid_from_bank_account_id), hint: 'Optional. The bank account this is paid from' });
+const paidFromColumn = { label: 'Paid from', value: (r) => r.paid_from_label ?? h('span', { class: 'muted' }, '—') };
+
+const commitments = async (el, c) => { const banks = await api('/bank-accounts'); return crudSection(el, {
   title: 'Commitment', endpoint: '/commitments', deactivate: { is_active: 0 }, defaults: { is_active: 1 }, header: annualSummary,
   columns: [
     { label: 'Item', value: (r) => [r.item, ' ', activeBadge(r.is_active)] }, { label: 'Category', value: (r) => r.category }, { label: 'For', value: (r) => r.for_member_name ?? '' },
-    { label: 'Amount', num: true, value: (r) => fmt.inr(r.amount_per_payment_paise) }, { label: 'Frequency', value: (r) => r.frequency }, { label: 'Next due', value: (r) => fmt.date(r.next_due_date) },
+    { label: 'Amount', num: true, value: (r) => fmt.inr(r.amount_per_payment_paise) }, { label: 'Frequency', value: (r) => r.frequency }, { label: 'Next due', value: (r) => fmt.date(r.next_due_date) }, paidFromColumn,
   ],
-  fields: () => [
+  fields: (row) => [
     { name: 'item', label: 'Item', required: true, wide: true, warnIf: premiumWarning }, { name: 'category', label: 'Category', type: 'select', required: true, options: c.lookup('commitment_category') },
     { name: 'frequency', label: 'Frequency', type: 'select', required: true, options: c.lookup('frequency') }, { name: 'amount_per_payment_paise', label: 'Amount per payment (₹)', type: 'money', required: true },
-    { name: 'next_due_date', label: 'Next due', type: 'date' }, { name: 'for_member_id', label: 'For', type: 'select', numeric: true, options: c.members }, { name: 'payer_member_id', label: 'Paid by', type: 'select', numeric: true, options: c.members }, activeField, noteField,
+    { name: 'next_due_date', label: 'Next due', type: 'date' }, { name: 'for_member_id', label: 'For', type: 'select', numeric: true, options: c.members }, { name: 'payer_member_id', label: 'Paid by', type: 'select', numeric: true, options: c.members }, paidFromField(banks, row), activeField, noteField,
   ],
-});
+}); };
 
-const insurance = (el, c) => crudSection(el, {
+const insurance = async (el, c) => { const banks = await api('/bank-accounts'); return crudSection(el, {
   title: 'Policy', endpoint: '/insurance', deactivate: { is_active: 0 }, defaults: { is_active: 1 },
   columns: [
     { label: 'Type', value: (r) => [r.policy_type, ' ', activeBadge(r.is_active), r.is_employer_cover ? h('span', { class: 'badge' }, 'Employer') : null] }, { label: 'Insurer', value: (r) => r.insurer ?? '' }, { label: 'Covered', value: (r) => r.members_covered ?? '' },
-    { label: 'Cover', num: true, value: (r) => fmt.inr(r.sum_insured_paise) }, { label: 'Premium', num: true, value: (r) => fmt.inr(r.annual_premium_paise) }, { label: 'Next due', value: (r) => fmt.date(r.next_due_date) }, { label: 'Nominee', value: (r) => r.nominee ?? '' },
+    { label: 'Cover', num: true, value: (r) => fmt.inr(r.sum_insured_paise) }, { label: 'Premium', num: true, value: (r) => fmt.inr(r.annual_premium_paise) }, { label: 'Next due', value: (r) => fmt.date(r.next_due_date) }, paidFromColumn, { label: 'Nominee', value: (r) => r.nominee ?? '' },
   ],
-  fields: () => [
+  fields: (row) => [
     { name: 'policy_type', label: 'Type', type: 'select', required: true, options: c.lookup('policy_type') }, { name: 'insurer', label: 'Insurer' }, { name: 'plan_name', label: 'Plan' }, { name: 'policy_last4', label: 'Policy last 4', max: 4 },
     { name: 'policyholder_member_id', label: 'Policyholder', type: 'select', numeric: true, options: c.members }, { name: 'premium_payer_member_id', label: 'Premium payer', type: 'select', numeric: true, options: c.members }, { name: 'members_covered', label: 'Members covered', wide: true },
     { name: 'sum_insured_paise', label: 'Sum insured (₹)', type: 'money' }, { name: 'annual_premium_paise', label: 'Annual premium (₹)', type: 'money' }, { name: 'next_due_date', label: 'Next due', type: 'date' }, { name: 'policy_end_date', label: 'Policy end', type: 'date' }, { name: 'nominee', label: 'Nominee' },
-    { name: 'is_employer_cover', label: 'Employer-provided cover', type: 'checkbox' }, activeField, noteField,
+    paidFromField(banks, row), { name: 'is_employer_cover', label: 'Employer-provided cover', type: 'checkbox' }, activeField, noteField,
   ],
-});
+}); };
 
 async function cashFlow(el, c) {
   const months = await api('/cash-flow');

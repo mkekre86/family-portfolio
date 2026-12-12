@@ -17,7 +17,7 @@ export function nextMonth(month) {
 /** Tests set `ctx.today` so month boundaries are predictable. */
 export const todayFor = (ctx) => ctx.today?.() ?? todayIso();
 
-const OBSERVATION_TABLES = ['bank_balance', 'holding_valuation', 'liability_balance'];
+const OBSERVATION_TABLES = ['bank_balance', 'cash_balance', 'holding_valuation', 'liability_balance'];
 
 /** FR-31: income and expenses for the month containing D, when logged. */
 export function monthCashFlow(db, D) {

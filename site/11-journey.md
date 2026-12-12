@@ -20,7 +20,7 @@ Open **Journey** in the left menu.
 | **Open, updates itself** | The current month. It changes whenever you save values or import a statement |
 | **Frozen** | A month that has ended. It's locked at month-end, so changing a goal or assumption today never rewrites your past |
 | **No new values** | Nothing was entered that month, so the previous month's figures carry forward. These show as hollow dots on the charts |
-| **Out of date** | You entered or imported values dated in a frozen month after it was frozen. Click **Refresh** to bring them in |
+| **Out of date** | You entered or imported values, cash in hand included, dated in a frozen month after it was frozen. Click **Refresh** to bring them in |
 
 Further down are charts of **net worth**, **asset-class mix**, **owner split**, **earmarked versus unallocated**, **savings rate** and each goal's progress. Decisions from your [decision journal](12-monthly-routine.md#decision-journal) appear on the timeline.
 

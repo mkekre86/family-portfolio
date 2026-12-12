@@ -614,3 +614,28 @@ test('FR-19d a bill or premium can say which account pays it, flagged when that 
   assert.match((await must(app.get('/insurance')))[0].paid_from_label, /\(inactive\)$/);
   assert.equal((await dashboard(app, D)).annual_commitments.find((r) => r.item === 'Term Life').paid_from.active, false);
 }));
+
+test('FR-3a cash counts as a value on the Journey: back-dating it flags the frozen month, and refresh includes it', () => withApp(async (app) => {
+  const place = await must(app.post('/cash-places', { owner_member_id: memberId(app, 'Self'), location: 'Home safe' }));
+  const count = (asOfDate, balance) => must(app.post(`/cash-places/${place.id}/balances`, { asOfDate, balance }));
+  onDay(app, '2026-11-20');
+  await count('2026-11-20', 100000);
+  assert.ok(pointFor(await journey(app), '2026-11'), 'cash alone starts the Journey');
+
+  onDay(app, '2026-12-05');
+  let row = (await journey(app)).table.find((t) => t.month === '2026-11');
+  assert.equal(row.is_out_of_date, false);
+  await pause();
+  await count('2026-11-25', 300000);
+  row = (await journey(app)).table.find((t) => t.month === '2026-11');
+  assert.equal(row.is_out_of_date, true);
+
+  await must(app.post(`/snapshots/${row.id}/refresh?confirm=1`));
+  row = (await journey(app)).table.find((t) => t.month === '2026-11');
+  assert.equal(row.is_out_of_date, false);
+  assert.equal((await must(app.get(`/snapshots/${row.id}`))).summary.cash_in_hand_paise, 300000);
+
+  // A month before the first value can be added, as for a bank balance.
+  await count('2026-10-15', 50000);
+  assert.deepEqual((await journey(app)).missing_months, ['2026-10']);
+}));

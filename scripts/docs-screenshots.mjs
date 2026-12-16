@@ -158,6 +158,9 @@ async function main() {
   await js(`window.scrollTo(0, [...document.querySelectorAll('h2')].find((x) => x.textContent === 'Annual commitments').offsetTop - 80);`);
   await shot('dashboard-annual');
   await js(`document.getElementById('wide').remove();`);
+  await size({ width: DESKTOP.width, height: 900 });
+  await js(`window.scrollTo(0, document.getElementById('equity-debt').getBoundingClientRect().top + window.scrollY - 80);`);
+  await shot('dashboard-equity');
   await size(DESKTOP);
   await js('window.scrollTo(0, 0);');
 
@@ -187,6 +190,10 @@ async function main() {
   await waitFor('__dialog()');
   await js(`__set('name', 'Sample Large Cap Fund - Direct Growth'); __set('instrument', 'Equity MF'); __set('asset_class', 'Equity');`);
   await shot('accounts-holding-add');
+  await closeDialog();
+  await js(`[...document.querySelectorAll('tr')].find((r) => r.textContent.includes('NPS Tier I - Self')).querySelector('.row-actions button:nth-last-child(2)').click();`);
+  await waitFor('__dialog()');
+  await shot('accounts-nps-equity');
   await closeDialog();
   await js(`__click('Liabilities');`);
   await waitFor(`__byText('Add Liability')`);

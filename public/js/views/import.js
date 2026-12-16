@@ -76,6 +76,7 @@ export async function renderImport(el) {
 
   el.append(h('h1', {}, 'Import statements'),
     h('p', { class: 'muted' }, 'Download a CAS from CAMS, KFintech or MF Central for mutual funds, or from CDSL for demat. Statements issued by NSDL are not supported yet. The PDF and its password are read in memory and never saved.'),
+    h('p', { class: 'muted' }, 'New funds are counted as equity or debt by their asset class, which you confirm in the review. NPS is not read from these statements: add it under Accounts → Holdings and fill in its Equity share %, or the asset class decides there too.'),
     list,
     h('div', { class: 'actions' }, h('button', { onclick: () => { rows.push(uploadRow()); paint(); } }, 'Add another file'), h('button', { class: 'primary', onclick: process }, 'Read statements')),
     h('h2', {}, 'Import history'),

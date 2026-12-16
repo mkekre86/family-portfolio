@@ -27,7 +27,7 @@ test('AT-11 setup wizard runs once', () => withApp(async (app) => {
 test('health reports version and schema', () => withApp(async (app) => {
   const h = await must(app.get('/health'));
   assert.equal(h.status, 'ok');
-  assert.equal(h.schemaVersion, 13);
+  assert.equal(h.schemaVersion, 14);
 }));
 
 test('the page links a favicon, a touch icon and a web app manifest whose icons are all served', () => withApp(async (app) => {
@@ -638,4 +638,55 @@ test('FR-3a cash counts as a value on the Journey: back-dating it flags the froz
   // A month before the first value can be added, as for a bank balance.
   await count('2026-10-15', 50000);
   assert.deepEqual((await journey(app)).missing_months, ['2026-10']);
+}));
+
+test('FR-19e equity vs debt covers everything owned, and a holding\'s own equity share beats the assumed one', () => withApp(async (app) => {
+  const owner = memberId(app, 'Self');
+  const bank = await must(app.post('/bank-accounts', { owner_member_id: owner, bank_name: 'B', account_type: 'Savings', purpose: 'Household' }));
+  await must(app.post(`/bank-accounts/${bank.id}/balances`, { asOfDate: D, balance: 100000 }));
+  const place = await must(app.post('/cash-places', { owner_member_id: owner, location: 'Home' }));
+  await must(app.post(`/cash-places/${place.id}/balances`, { asOfDate: D, balance: 50000 }));
+  const account = await must(app.post('/investment-accounts', { owner_member_id: owner, account_type: 'NPS', provider: 'P' }));
+  const add = async (instrument, asset_class, value, extra = {}) => {
+    const x = await must(app.post('/holdings', { investment_account_id: account.id, instrument, asset_class, name: instrument, valuation_mode: 'manual', ...extra }));
+    await must(app.post(`/holdings/${x.id}/valuations`, { asOfDate: D, value }));
+    return x;
+  };
+  await add('Equity MF', 'Equity', 400000);
+  await add('EPF', 'Debt', 200000);
+  await add('Gold ETF / SGB', 'Gold', 50000);
+  const nps = await add('NPS', 'Equity', 100000);
+  await add('Hybrid MF', 'Hybrid', 100000);
+
+  let d = await dashboard(app, D);
+  // Blank shares: Equity 100%, Hybrid 50%, and everything else, cash and gold included, is debt.
+  assert.deepEqual([d.equity_debt.equity_paise, d.equity_debt.debt_paise], [550000, 450000]);
+  assert.equal(d.equity_debt.equity_paise + d.equity_debt.debt_paise, d.summary.gross_assets_paise);
+  assert.equal(d.summary.equity_pct, 0.55);
+  const row = (key) => d.equity_debt.rows.find((r) => r.key === key);
+  for (const [key, debt] of [['Bank accounts', 100000], ['Cash in hand', 50000], ['Gold ETF / SGB', 50000], ['EPF', 200000]]) {
+    assert.deepEqual([row(key).equity_paise, row(key).debt_paise], [0, debt], key);
+  }
+  assert.deepEqual(d.equity_debt.assumed.map((a) => [a.name, a.equity_share]).sort(), [['Hybrid MF', 0.5], ['NPS', 1]]);
+
+  const goal = await addGoal(app, 'Retirement');
+  await must(app.put(`/allocations/holding/${nps.id}`, { effectiveFrom: D, splits: [{ goalId: goal.id, pct: 1 }] }));
+  await must(app.put(`/holdings/${nps.id}`, { equity_pct: 0.75 }));
+  d = await dashboard(app, D);
+  assert.deepEqual([row('NPS').equity_paise, row('NPS').debt_paise], [75000, 25000]);
+  assert.equal(d.summary.equity_pct, 0.525);
+  assert.equal(d.goals.find((g) => g.goal_id === goal.id).actual_equity_pct, 0.75);
+  assert.deepEqual(d.equity_debt.assumed.map((a) => a.name), ['Hybrid MF']);
+  const listed = (await must(app.get('/holdings'))).find((x) => x.id === nps.id);
+  assert.deepEqual([listed.equity_share, listed.equity_share_assumed], [0.75, false]);
+
+  // 0% is a real answer, not a blank; clearing it goes back to the assumption.
+  await must(app.put(`/holdings/${nps.id}`, { equity_pct: 0 }));
+  d = await dashboard(app, D);
+  assert.equal(row('NPS').equity_paise, 0);
+  assert.equal(d.equity_debt.assumed.length, 1);
+  await must(app.put(`/holdings/${nps.id}`, { equity_pct: null }));
+  d = await dashboard(app, D);
+  assert.equal(row('NPS').equity_paise, 100000);
+  assert.equal((await app.put(`/holdings/${nps.id}`, { equity_pct: 1.2 })).status, 400);
 }));

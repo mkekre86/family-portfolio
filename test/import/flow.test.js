@@ -99,11 +99,11 @@ test('CT-16 update never touches owner, allocations, class or notes', () => with
   const goal = await addGoal(app, 'Retirement');
   const h = holdingByIsin(app, A.isin);
   await allocate(app, h.id, goal.id);
-  await must(app.put(`/holdings/${h.id}`, { notes: 'mine', asset_class: 'Hybrid' }));
+  await must(app.put(`/holdings/${h.id}`, { notes: 'mine', asset_class: 'Hybrid', equity_pct: 0.65 }));
   const { batchId } = importText(app, detailed([{ ...A, units: 110, nav: 105 }], {}, next));
   await commit(app, batchId);
   const after = holdingByIsin(app, A.isin);
-  assert.deepEqual([after.owner_member_id, after.notes, after.asset_class], [h.owner_member_id, 'mine', 'Hybrid']);
+  assert.deepEqual([after.owner_member_id, after.notes, after.asset_class, after.equity_pct], [h.owner_member_id, 'mine', 'Hybrid', 0.65]);
   assert.equal(allocs(app, h.id).length, 1);
   const v = app.db.prepare('SELECT * FROM holding_valuation WHERE holding_id = ? AND as_of_date = ?').get(h.id, '2026-11-30');
   assert.deepEqual([v.units, v.price, v.value_paise, v.source], [110, 105, 1155000, 'import_cas']);

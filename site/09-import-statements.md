@@ -41,7 +41,7 @@ The review page groups the proposed changes into tabs.
 
 | Tab | What it shows | What to do |
 |---|---|---|
-| **New holdings** | Funds or shares not in the app yet | Check the instrument and asset class, then click **Approve**. New holdings start **unallocated**, so give them a goal afterwards |
+| **New holdings** | Funds or shares not in the app yet | Check the instrument and asset class, then click **Approve**. New holdings start **unallocated**, so give them a goal afterwards. The asset class also decides how much counts as equity, see below |
 | **Updates** | New units, NAV and value for holdings you already have | Usually safe. **Approve all safe items** handles these |
 | **Changes & closures** | Holdings that disappeared from the statement, for example sold or switched. When you import an **older** statement, also funds in it that a later statement you already imported doesn't list | Say whether each one was closed, switched to another fund, or should be marked missing. Funds from an older statement are already set to close, see below |
 | **Conflicts** | Something that doesn't add up | Read the explanation and decide |
@@ -57,6 +57,10 @@ You can import older statements to fill in your history, in any order. An older 
 - If you know when you sold it, change the **Closing date** to that date and click **Approve**. It must be after the older statement's date.
 - If you still hold it, click **Reject**. The fund stays open.
 
+**Equity or debt?** A new fund counts as equity by its **asset class**: Equity is 100%, Hybrid is your Settings figure (50% to start with), and anything else is 0%. If a fund is a mix, set its exact [Equity share %](04-add-accounts.md#set-the-equity-share-of-an-nps-account) after the import. A fund you switch into is a new holding, so set its share again.
+
+**NPS isn't read from these statements.** Add it by hand under **Accounts → Holdings**, with its Equity share %.
+
 ## Step 3: Commit
 
 When nothing is left to decide, click **Commit**. The values are saved with the statement's date, and this month's Journey updates.
@@ -67,7 +71,7 @@ Every import is listed under **Import history** on the Import page. **Revert** u
 
 ## What imports never change
 
-An import updates only **units, price, value and status**. It never changes an owner, a goal allocation, a confirmed asset class or your notes. Your decisions stay yours.
+An import updates only **units, price, value and status**. It never changes an owner, a goal allocation, a confirmed asset class, an **Equity share %** you typed, or your notes. Your decisions stay yours.
 
 ## Coming from a spreadsheet?
 

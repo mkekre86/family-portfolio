@@ -8,7 +8,7 @@ async function household(panel) {
   const [hh, settings] = await Promise.all([api('/household'), api('/settings')]);
   const name = buildForm([{ name: 'name', label: 'Household name', required: true, wide: true }], hh);
   const fields = [
-    { name: 'hybrid_equity_weight', label: 'Hybrid funds: equity share %', type: 'pct' }, { name: 'due_soon_days', label: 'Due-soon window (days)', type: 'number' },
+    { name: 'hybrid_equity_weight', label: 'Hybrid funds: equity share %', type: 'pct', hint: 'Used for any Hybrid holding, NPS included, that has no Equity share % of its own' }, { name: 'due_soon_days', label: 'Due-soon window (days)', type: 'number' },
     { name: 'emergency_months', label: 'Emergency fund (months)', type: 'number' }, { name: 'default_inflation', label: 'Default inflation %', type: 'pct' },
     { name: 'education_inflation', label: 'Education inflation %', type: 'pct' }, { name: 'backup_keep', label: 'Backups to keep', type: 'number' },
     { name: 'cash_update_months', label: 'Remind me to count cash every (months)', type: 'number' },

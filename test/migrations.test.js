@@ -89,3 +89,13 @@ test('013 keeps every bill and policy and adds an empty Paid from account', () =
   assert.deepEqual(db.prepare('SELECT item, paid_from_bank_account_id FROM commitment').all(), [{ item: 'Fees', paid_from_bank_account_id: null }]);
   assert.deepEqual(db.prepare('SELECT policy_type, paid_from_bank_account_id FROM insurance_policy').all(), [{ policy_type: 'Term Life', paid_from_bank_account_id: null }]);
 });
+
+test('014 keeps every holding, with its equity share left empty', () => {
+  const db = databaseAt(13);
+  db.prepare("INSERT INTO member (id, name, kind, created_at, updated_at) VALUES (901, 'Holder', 'person', 'x', 'x')").run();
+  db.prepare("INSERT INTO investment_account (id, owner_member_id, account_type, provider, created_at, updated_at) VALUES (1, 901, 'NPS', 'P', 'x', 'x')").run();
+  db.prepare("INSERT INTO holding (investment_account_id, owner_member_id, instrument, name, asset_class, valuation_mode, created_at, updated_at) VALUES (1, 901, 'NPS', 'NPS', 'Hybrid', 'manual', 'x', 'x')").run();
+  run(db, files.find((f) => f.startsWith('014_')));
+  assert.deepEqual(db.prepare('SELECT name, asset_class, equity_pct FROM holding').all(), [{ name: 'NPS', asset_class: 'Hybrid', equity_pct: null }]);
+  assert.throws(() => db.prepare('UPDATE holding SET equity_pct = 1.5').run(), /CHECK/);
+});

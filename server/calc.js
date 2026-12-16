@@ -281,6 +281,41 @@ function sumMap(map, key, amount) {
   map.set(key, (map.get(key) ?? 0) + amount);
 }
 
+/**
+ * FR-19e: how much of a holding is equity, 0 to 1. The user's own figure wins. Left blank, it is assumed from the
+ * asset class: Equity 100%, Hybrid the Settings weight, everything else 0%.
+ */
+export function equityShareOf({ asset_class: assetClass, equity_pct: own }, hybridWeight) {
+  if (own != null) return own;
+  if (assetClass === 'Equity') return 1;
+  return assetClass === 'Hybrid' ? hybridWeight : 0;
+}
+
+/** FR-19e: holdings that usually mix equity and debt, so an assumed share deserves a second look. */
+export const needsEquityShare = (h) => h.equity_pct == null && (h.instrument === 'NPS' || h.asset_class === 'Hybrid');
+
+/** FR-19e: everything owned, split into equity and debt. Whatever is not equity is debt: cash, gold and property too. */
+function equityDebtSplit(assets) {
+  const rows = new Map();
+  const assumed = [];
+  for (const a of assets) {
+    if (a.value === 0) continue;
+    const key = a.kind === 'bank_account' ? 'Bank accounts' : a.kind === 'cash_place' ? 'Cash in hand' : a.row.instrument;
+    const equity = Math.round(a.value * a.equityShare);
+    const r = rows.get(key) ?? { key, value_paise: 0, equity_paise: 0, debt_paise: 0 };
+    r.value_paise += a.value;
+    r.equity_paise += equity;
+    r.debt_paise += a.value - equity;
+    rows.set(key, r);
+    if (a.kind === 'holding' && needsEquityShare(a.row)) {
+      assumed.push({ id: a.id, name: a.row.name, owner_name: a.row.owner_name, asset_class: a.assetClass, value_paise: a.value, equity_share: a.equityShare });
+    }
+  }
+  const list = [...rows.values()].sort((a, b) => b.value_paise - a.value_paise);
+  const sum = (k) => list.reduce((s, r) => s + r[k], 0);
+  return { equity_paise: sum('equity_paise'), debt_paise: sum('debt_paise'), rows: list, assumed };
+}
+
 /** Dashboard metrics, goal table, breakdowns and alerts for one date (§6.3 to §6.5, FR-40). */
 export function computeDashboard(data, D) {
   const { settings, goals, allocations, sips, policies, commitments, perYear } = data;
@@ -305,10 +340,10 @@ export function computeDashboard(data, D) {
     const splits = allocsByAsset.get(`${asset.kind}:${asset.id}`) ?? [];
     asset.splits = splits.map((s) => ({ goal_id: s.goal_id, pct: s.pct }));
     if (!splits.length && asset.kind === 'holding') unallocatedHoldings.push(asset);
-    const equityShare = asset.assetClass === 'Equity' ? 1 : asset.assetClass === 'Hybrid' ? hybridWeight : 0;
+    asset.equityShare = asset.kind === 'holding' ? equityShareOf(asset.row, hybridWeight) : 0;
     for (const s of splits) {
       sumMap(earmarkedByGoal, s.goal_id, asset.value * s.pct);
-      sumMap(equityByGoal, s.goal_id, asset.value * s.pct * equityShare);
+      sumMap(equityByGoal, s.goal_id, asset.value * s.pct * asset.equityShare);
     }
   }
 
@@ -345,7 +380,7 @@ export function computeDashboard(data, D) {
     sumMap(byOwner, a.row.owner_name, a.value);
     sumMap(byClass, a.assetClass, a.value);
   }
-  const equityValue = (byClass.get('Equity') ?? 0) + hybridWeight * (byClass.get('Hybrid') ?? 0);
+  const equityValue = assets.reduce((s, a) => s + a.value * a.equityShare, 0);
 
   const staleValue = assets.filter((a) => a.stale).reduce((s, a) => s + a.value, 0);
 
@@ -395,6 +430,7 @@ export function computeDashboard(data, D) {
     annual_commitments: annualPaidFrom(annualCommitmentsCoverage(annualCommitmentItems(commitments, policies, perYear),
       { saved: sinkingBalance, monthly: Math.round(annualCommitments / 12), perYear, D }), data.allBanks ?? data.banks, annualSaved),
     annual_saved: annualSaved.items,
+    equity_debt: equityDebtSplit(assets),
     breakdowns: {
       owner: [...byOwner].map(([key, value_paise]) => ({ key, value_paise })).sort((a, b) => b.value_paise - a.value_paise),
       asset_class: [...byClass].map(([key, value_paise]) => ({ key, value_paise })).sort((a, b) => b.value_paise - a.value_paise),

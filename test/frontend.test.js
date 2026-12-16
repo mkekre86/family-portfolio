@@ -111,3 +111,11 @@ test('every icon the app uses has a style and a file, and matches the brand artw
     assert.match(file, /stroke="currentColor"/);
   }
 });
+
+test('FR-19e the holding form says what a blank equity share means', async () => {
+  const { assumedText } = await import('../public/js/views/equity.js');
+  assert.match(assumedText('Equity', 0.5), /100% equity, because the asset class is Equity/);
+  assert.match(assumedText('Hybrid', 0.4), /40% equity/);
+  assert.match(assumedText('Gold', 0.5), /0% equity/);
+  assert.match(assumedText(null, 0.5), /Left blank/);
+});

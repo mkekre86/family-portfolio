@@ -51,7 +51,7 @@ Open **Settings** in the left menu.
 | Due-soon window (days) | How many days ahead to warn you about premiums, fees and FD maturities | 45 |
 | Default inflation % | How fast prices rise each year, used for new goals | 6% |
 | Education inflation % | Education costs usually rise faster | higher than default |
-| Hybrid funds: equity share % | How much of a hybrid fund counts as equity | 50% |
+| Hybrid funds: equity share % | How much of a holding with the asset class **Hybrid** counts as equity, when you haven't given that holding its own **Equity share %** | 50% |
 | Backups to keep | How many automatic backups to keep | 20 |
 | Remind me to count cash every (months) | How long cash in hand can go uncounted before the Dashboard reminds you | 6 |
 

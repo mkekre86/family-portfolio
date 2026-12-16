@@ -35,7 +35,7 @@ Tick each checklist item as you go, add comments and notes, then click **Save re
 |---|---|
 | **Monthly** | All SIPs went through. Monthly transfer for annual commitments done. Check insurance "due soon" |
 | **Quarterly** | Update all values. Check % funded on every goal. Give unallocated money a goal. Check this month's Journey |
-| **Annual** | Step up SIPs with salary hikes. Revise goal costs. Rebalance any goal more than 5% off its equity target. Review term and health cover. Tax planning |
+| **Annual** | Step up SIPs with salary hikes. Revise goal costs. Update the Equity share % of NPS and hybrid funds. Rebalance any goal more than 5% off its equity target. Review term and health cover. Tax planning |
 | **Event** | Playbooks for a job change, a bonus or windfall, a sharp market fall, or a goal within 3 years |
 
 You can change these checklists under **Settings → Checklists**.

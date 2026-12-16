@@ -157,6 +157,13 @@ tr.group td { background: var(--surface-2); font-weight: 600; }
 .meter-row { display: grid; grid-template-columns: 1fr auto; gap: .1rem .75rem; margin-bottom: .55rem; font-size: .93rem; }
 .meter { grid-column: 1 / -1; height: 8px; background: var(--surface-2); border-radius: 4px; overflow: hidden; }
 .meter > i { display: block; height: 100%; background: var(--series-1); border-radius: 4px; }
+.split-bar { display: flex; gap: 2px; height: 14px; }
+.split-bar > i { display: block; height: 100%; border-radius: 4px; }
+.split-bar > .debt { flex: 1; }
+.equity { background: var(--series-1); }
+.debt { background: var(--series-3); }
+.split-legend { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; margin: .5rem 0; }
+.split-legend .swatch { display: inline-block; width: .75rem; height: .75rem; border-radius: 3px; margin-right: .4rem; }
 
 /* Charts */
 .chart-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1rem; margin-bottom: 1rem; }

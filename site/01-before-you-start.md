@@ -24,7 +24,7 @@ You don't need all of them on day one. Start with what you have.
 
 - **Bank accounts:** bank name, account type (Savings, FD and so on), the **last 4 digits** of the account number, and today's balance.
 - **Mutual funds and shares:** your latest **CAS statement** (see below), or a list of funds with units and NAV.
-- **EPF, PPF and NPS:** the latest balance from the passbook or statement.
+- **EPF, PPF and NPS:** the latest balance from the passbook or statement. For NPS, also note the **share in Scheme E** (equity), so your equity vs debt ratio is right.
 - **Loans:** lender, EMI, interest rate and outstanding amount.
 - **Insurance:** policy type, sum insured, yearly premium and next due date.
 - **Regular big payments:** school fees, society maintenance, car insurance and similar. How much, how often and when next due.

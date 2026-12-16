@@ -68,6 +68,7 @@ A holding is **one investment inside an account**, such as one mutual fund schem
 - **Investment account:** the container it sits in.
 - **Name:** the scheme or company name.
 - **Instrument** and **Asset class:** for example Equity MF and Equity, or EPF and Debt.
+- **Equity share %:** optional. For holdings that mix equity and debt, such as NPS or a hybrid fund. See [Set the equity share of an NPS account](#set-the-equity-share-of-an-nps-account).
 - **Valued by:**
   - **Units × price:** for funds and shares. Each time, you enter units and NAV or price.
   - **Enter a value:** for EPF, PPF, NPS, gold and anything else with a single balance.
@@ -75,6 +76,28 @@ A holding is **one investment inside an account**, such as one mutual fund schem
 - **Maturity date:** for bonds and company FDs, so you get a reminder.
 
 ![Adding a holding](images/accounts-holding-add.png)
+
+### Set the equity share of an NPS account
+
+NPS money is spread across schemes: **E** is equity, **C** is company bonds and **G** is government bonds. The app stores one balance for the account, so tell it how much of that is equity:
+
+1. Look at your latest NPS statement and find the share of your money in **Scheme E**. If it shows only amounts, divide the Scheme E amount by the total. For example, ₹3,00,000 in Scheme E out of ₹4,00,000 is 75%.
+2. Go to **Accounts → Holdings** and click **Edit** on the NPS holding.
+3. Type that figure in **Equity share %** and click **Save**.
+
+![Setting the equity share of an NPS holding](images/accounts-nps-equity.png)
+
+**If you leave it blank**, the app assumes a share from the asset class:
+
+| Asset class | Counted as equity |
+|---|---|
+| **Equity** | 100% |
+| **Hybrid** | The **Hybrid funds: equity share %** figure in Settings, 50% to start with |
+| **Debt, Gold, Cash, Real Estate** or **Other** | 0% |
+
+So an NPS account marked Equity counts as all equity until you fill this in. The form tells you what a blank means for the class you picked, and the Holdings list shows **assumed** next to NPS and hybrid holdings without their own figure.
+
+The same field works for a hybrid fund: use the equity percentage from its factsheet. Update it when the mix changes, about once a year. The app uses the current figure for past dates too, but frozen Journey months don't change.
 
 ![The list of holdings](images/accounts-holdings.png)
 

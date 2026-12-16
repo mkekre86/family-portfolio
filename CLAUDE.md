@@ -41,7 +41,7 @@ Upload → `pipeline.js` (validate, hash) → `worker.js` (pdf.js extraction plu
 - Allocation changes end the old row and insert a new one. Past rows are never edited.
 - One snapshot per month (`services/snapshot.js`). The current month is open and rebuilt automatically by `syncMonths`. Frozen months are never changed without the user's confirmation: only refresh or delete, each after a backup.
 - Never store full account, folio, DP/client or PAN numbers. Only `*_last4` and salted hashes. PDFs and passwords stay in memory and out of logs.
-- Imports change only units, price, value and status. Never owner, allocations, confirmed asset class or notes.
+- Imports change only units, price, value and status. Never owner, allocations, confirmed asset class, equity share or notes.
 - User data never reaches `innerHTML`. Use `h()`.
 - SQL is parameterised. Table and column names interpolated into SQL must come from code or be checked against `PRAGMA table_info`.
 - No external network requests. Chart.js is vendored in `public/vendor/`.

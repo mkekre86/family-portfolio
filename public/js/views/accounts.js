@@ -1,5 +1,6 @@
 // Accounts: bank, cash, investment, holdings and liabilities tabs (FR-3, FR-3a, FR-39).
 import { activeBadge, api, crudSection, fmt, formDialog, guard, h, loadChoices, tabs, todayIso, toast, yesNo } from '../lib.js';
+import { EQUITY_MEANS, equityFields, equityShareCell } from './equity.js';
 
 const noteField = { name: 'notes', label: 'Notes', type: 'textarea' };
 const activeField = { name: 'is_active', label: 'Active', type: 'checkbox' };
@@ -87,7 +88,8 @@ const investment = (el, c) => crudSection(el, {
 });
 
 async function holdings(el, c) {
-  const accounts = (await api('/investment-accounts')).filter((a) => a.is_active).map((a) => ({ value: a.id, label: a.label }));
+  const [rows, settings] = await Promise.all([api('/investment-accounts'), api('/settings')]);
+  const accounts = rows.filter((a) => a.is_active).map((a) => ({ value: a.id, label: a.label }));
   const missingOnly = h('input', { type: 'checkbox' });
   const list = h('div', {});
   const draw = () => crudSection(list, {
@@ -95,7 +97,7 @@ async function holdings(el, c) {
     filter: (r) => !missingOnly.checked || r.missing_since,
     columns: [
       { label: 'Name', value: (r) => [r.name, h('div', {}, holdingBadges(r))] }, { label: 'Account', value: (r) => r.account_label }, { label: 'Owner', value: (r) => r.owner_name },
-      { label: 'Instrument', value: (r) => r.instrument }, { label: 'Class', value: (r) => r.asset_class }, { label: 'Matures', value: maturity }, { label: 'Latest value', num: true, value: latest },
+      { label: 'Instrument', value: (r) => r.instrument }, { label: 'Class', value: (r) => r.asset_class }, { label: 'Equity', num: true, tip: `How much of this holding counts as equity. ${EQUITY_MEANS}`, value: equityShareCell }, { label: 'Matures', value: maturity }, { label: 'Latest value', num: true, value: latest },
     ],
     extra: (r, reload) => (r.status === 'active' ? h('button', { onclick: () => formDialog({
       title: `Close ${r.name}`, intro: 'Use this when a holding is redeemed or sold. Its history is kept.',
@@ -109,8 +111,7 @@ async function holdings(el, c) {
     fields: () => [
       { name: 'investment_account_id', label: 'Investment account', type: 'select', numeric: true, required: true, options: accounts, wide: true },
       { name: 'name', label: 'Scheme or security name', required: true, wide: true },
-      { name: 'instrument', label: 'Instrument', type: 'select', required: true, options: c.lookup('instrument') },
-      { name: 'asset_class', label: 'Asset class', type: 'select', required: true, options: c.lookup('asset_class') },
+      ...equityFields(c, Number(settings.hybrid_equity_weight)),
       { name: 'valuation_mode', label: 'Valued by', type: 'select', required: true, defaultValue: 'units_price', options: [{ value: 'units_price', label: 'Units × price' }, { value: 'manual', label: 'Enter a value' }] },
       { name: 'owner_member_id', label: 'Owner', type: 'select', numeric: true, options: c.members, hint: "Defaults to the account's owner" },
       { name: 'isin', label: 'ISIN' }, { name: 'folio_last4', label: 'Folio last 4', max: 4 },
@@ -138,12 +139,12 @@ const liabilities = (el, c) => crudSection(el, {
   ],
 });
 
-export async function renderAccounts(el) {
+export async function renderAccounts(el, args = []) {
   const c = await loadChoices();
   const panel = h('div', {});
   const views = { bank, cash, investment, holdings, liabilities };
   const bar = tabs([{ id: 'bank', label: 'Bank' }, { id: 'cash', label: 'Cash' }, { id: 'investment', label: 'Investment' }, { id: 'holdings', label: 'Holdings' }, { id: 'liabilities', label: 'Liabilities' }],
     (id) => guard(() => views[id](panel, c)));
   el.append(h('h1', {}, 'Accounts'), bar.el, panel);
-  bar.select('bank');
+  bar.select(views[args[0]] ? args[0] : 'bank'); // #/accounts/holdings opens that tab
 }

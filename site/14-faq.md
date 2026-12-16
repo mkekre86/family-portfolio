@@ -52,6 +52,12 @@ Yearly bills have their own **Annual commitments** table on the Dashboard, which
 **Can I see which account pays which bill?**
 Yes. Edit the bill (or the insurance policy) in Cash Commitments and choose **Paid from**. The account then shows in the list and under the bill on the Dashboard. It's a label: the money for all yearly bills is still one pool, the accounts allocated to the Annual Commitments goal. A **Not in pool** badge means the bill is paid from an account outside that pool. See [Which account pays each bill?](10-dashboard.md#which-account-pays-each-bill)
 
+**What counts as equity in my equity vs debt ratio?**
+Shares, equity funds, index funds, and the equity part of NPS and hybrid funds. Everything else counts as debt, including bank balances, cash and gold. See [Equity vs debt](10-dashboard.md#equity-vs-debt).
+
+**How do I tell the app how much of my NPS is equity?**
+Go to **Accounts → Holdings**, click **Edit** on the NPS holding and fill in **Equity share %**. If it's blank, the asset class decides: 100% for Equity, 50% for Hybrid unless you changed that in Settings, and 0% for anything else. See [the steps](04-add-accounts.md#set-the-equity-share-of-an-nps-account).
+
 **Why does an account have a purpose and an allocation?**
 The purpose is a label for what a bank account is used for. It appears in the account's name. The allocation decides how much of the money counts towards which goal, and so what shows as **Saved for annual commitments**: a Household account allocated 30% to the Annual Commitments goal adds 30% of its balance. It can split one account across goals, leave part unallocated, cover investments too, and keep its history by date. For **Emergency** and **Annual Commitments** accounts you don't need to do both: saving the account allocates it 100% to the matching goal.
 
@@ -86,6 +92,7 @@ On **Changes & closures**, choose **Mark as missing** instead of confirming the 
 | Word | Meaning |
 |---|---|
 | **CAS** | Consolidated Account Statement: one PDF listing all your funds or demat holdings |
+| **Equity share %** | How much of one holding is equity. Optional, for mixed holdings such as NPS |
 | **Holding** | One investment inside an account: a fund, a share or a balance |
 | **Earmarked** | Money allocated to a goal |
 | **Unallocated** | Money with no goal yet |

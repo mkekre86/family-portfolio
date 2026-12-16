@@ -17,7 +17,7 @@ export const TILE_TIPS = {
   'Emergency fund': 'Money kept ready for surprises like a job loss or a hospital bill, compared with your target of a few months\' expenses.',
   'Term cover': 'The total your family would receive from term life insurance if the insured person dies.',
   'Health cover': 'The most your health insurance policies will pay towards hospital bills, added up. Below it: when the next premium is due.',
-  'Equity share': 'How much of your money is in shares and equity funds. They tend to grow more over the long run but rise and fall more along the way.',
+  'Equity share': 'Shares, equity funds and the equity part of NPS and hybrid funds, out of all you own. Cash, gold and the rest are debt. NPS without an Equity share % goes by its asset class.',
   'Stale values': 'Money whose value has not been updated for over 90 days, so the figures above may be out of date. Update it on Update Values.',
 };
 
@@ -33,7 +33,7 @@ export const GOAL_COLUMN_TIPS = {
   Gap: 'How far the projected amount falls short of the target.',
   'SIP needed': 'How much to invest every month from now on to close the gap in time.',
   'Current SIP': 'What you already invest every month towards this goal.',
-  Equity: 'How much of this goal\'s money is in shares and equity funds.',
+  Equity: 'How much of this goal\'s money is in shares, equity funds and the equity part of NPS and hybrid funds. Cash, gold and everything else count as debt.',
 };
 
 export function tile(label, value, sub, hero) {
@@ -58,7 +58,7 @@ export function summaryTiles(s, extra = {}) {
     tile('Emergency fund', fmt.compact(s.emergency_earmarked_paise), `of ${fmt.compact(s.emergency_target_paise)} target`),
     tile('Term cover', fmt.compact(s.term_cover_paise)),
     tile('Health cover', fmt.compact(s.health_cover_paise), extra.nextDue ? `Next premium ${fmt.date(extra.nextDue)}` : null),
-    tile('Equity share', fmt.pct(s.equity_pct)),
+    tile('Equity share', fmt.pct(s.equity_pct), s.gross_assets_paise > 0 ? `Equity ${Math.round(s.equity_pct * 100)} : debt ${100 - Math.round(s.equity_pct * 100)}` : null),
     tile('Stale values', fmt.compact(s.stale_value_paise), 'Older than 90 days'));
 }
 

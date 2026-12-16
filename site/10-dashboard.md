@@ -30,7 +30,7 @@ The Dashboard is your one-screen summary. Use the **Month** box at the top right
 | **Saved for annual commitments** | Money allocated to the Annual Commitments goal, from any account and at its allocated share, with the goal's % funded below it. A household account allocated 30% to the goal adds 30% of its balance. See [How annual commitments work](07-cash-commitments.md#how-annual-commitments-work) |
 | **Emergency fund** | How much is set aside compared with the target |
 | **Term cover** and **Health cover** | Total sum insured, plus the next premium date |
-| **Equity share** | How much of your money is in equity |
+| **Equity share** | How much of everything you own is in equity, with the equity to debt ratio below it. See [Equity vs debt](#equity-vs-debt) |
 | **Stale values** | Money whose value is over 90 days old. Update it |
 
 ## Alerts
@@ -64,7 +64,7 @@ Under each goal's name, small grey text shows its **horizon**, such as **Long te
 | **Gap** | Target minus Projected | ₹36,34,561 |
 | **SIP needed** | The monthly investment that closes the gap by the target year | ₹15,800 a month |
 | **Current SIP** | Your active SIPs linked to this goal | e.g. ₹10,000 |
-| **Equity** | Share of this goal's money in equity, with hybrid funds counted at half | e.g. 70% |
+| **Equity** | Share of this goal's money in equity, worked out as in [Equity vs debt](#equity-vs-debt) | e.g. 70% |
 
 In this example, ₹10,000 is less than the ₹15,800 needed, so the status is **SIP shortfall**. The statuses are explained in [Set your goals](05-set-goals.md#what-the-status-means).
 
@@ -106,5 +106,23 @@ The **Covered?** column imagines paying your bills one after another, soonest fi
 **Example:** you've saved ₹1,00,000 and set aside ₹10,000 a month. Quarterly school fees of ₹60,000 are due next month, and society dues of ₹36,000 in 8 months. Before the society dues you'll pay the fees three times (in months 1, 4 and 7). That's ₹60,000 × 3 + ₹36,000 = ₹2,16,000 needed, against ₹1,00,000 + 8 × ₹10,000 = ₹1,80,000. The society dues show **Short ₹36,000**. The first fee instalment shows **Covered**, because ₹1,00,000 saved already pays it.
 
 An overdue bill counts only what's saved today. Once you pay a bill, move its **Next due** date on, and the column recalculates.
+
+## Equity vs debt
+
+This card shows how your whole family portfolio is split, for example **55 : 45**, with the rupee amounts and a table of where the money is.
+
+![Equity vs debt card](images/dashboard-equity.png)
+
+| Counted as equity | Counted as debt |
+|---|---|
+| Shares, equity mutual funds, index funds and ETFs | EPF, PPF, bonds, FDs, debt and liquid funds |
+| The equity part of NPS and hybrid funds | The rest of NPS and hybrid funds |
+| | Bank balances, cash in hand, gold, property and anything else |
+
+So the two sides always add up to your **gross assets**. Cash and gold aren't really debt investments. They're on that side because they aren't equity, which keeps the question simple: how much of what we own moves with the share market?
+
+**Some equity shares may be assumed.** If an NPS or hybrid holding has no **Equity share %**, the app goes by its asset class: 100% for Equity, your Settings figure (50% to start with) for Hybrid, and 0% for the rest. The card lists each of these holdings and what was assumed. To use the real figure, see [Set the equity share of an NPS account](04-add-accounts.md#set-the-equity-share-of-an-nps-account).
+
+The same shares are used for each goal's **Equity** column and for the alert when a goal drifts from its equity target.
 
 **Further down** the Dashboard, two breakdowns show your money **by owner** and **by asset class**.

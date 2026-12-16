@@ -2,9 +2,10 @@
 import express from 'express';
 import { ApiError, asOfParam, crudRouter, latestFirst, requireDate, requireInt, todayIso } from '../http.js';
 import { closeHolding, saveBankBalance, saveCashBalance, saveLiabilityBalance, saveValuation } from '../services/observations.js';
+import { getSettings } from '../db.js';
 import { bankLabel } from '../labels.js';
 import { autoAllocateByPurpose } from './values.js';
-import { SIP_PER_YEAR, SIP_TYPES, annualCommitmentsBreakdown, goalHorizon, sipMonthlyEquivalent, yearOf } from '../calc.js';
+import { SIP_PER_YEAR, SIP_TYPES, annualCommitmentsBreakdown, equityShareOf, goalHorizon, needsEquityShare, sipMonthlyEquivalent, yearOf } from '../calc.js';
 import { dashboardFor, perYearMap } from '../services/dataset.js';
 
 const member = (extra = {}) => ({ type: 'fk', table: 'member', ...extra });
@@ -156,7 +157,8 @@ export function holdingsRouter(ctx) {
       FROM holding h JOIN member m ON m.id = h.owner_member_id
       JOIN investment_account a ON a.id = h.investment_account_id
       JOIN member ma ON ma.id = a.owner_member_id
-      LEFT JOIN holding s ON s.id = h.successor_holding_id ORDER BY m.id, h.id`).all(),
+      LEFT JOIN holding s ON s.id = h.successor_holding_id ORDER BY m.id, h.id`).all()
+      .map((r) => ({ ...r, equity_share: equityShareOf(r, Number(getSettings(database).hybrid_equity_weight)), equity_share_assumed: needsEquityShare(r) })),
     fields: {
       investment_account_id: { type: 'fk', table: 'investment_account', required: true },
       owner_member_id: member(),
@@ -165,6 +167,7 @@ export function holdingsRouter(ctx) {
       isin: { type: 'text', max: 20 },
       folio_last4: { type: 'last4' },
       asset_class: { type: 'lookup', category: 'asset_class', required: true },
+      equity_pct: { type: 'pct' },
       liquidity: { type: 'lookup', category: 'liquidity' },
       maturity_date: { type: 'date' },
       valuation_mode: { type: 'enum', values: ['units_price', 'manual'], required: true, default: 'manual' },

@@ -27,7 +27,8 @@ function optionControls(item, c) {
       nodes.push(select('member_id', 'Household member', c.members, p.options?.member_id ?? p.suggested_member_id), check('remember', 'Remember this for future imports', p.options?.remember ?? true));
       break;
     case 'new_holding': case 'classification':
-      nodes.push(select('instrument', 'Instrument', c.lookup('instrument'), p.options?.instrument ?? p.instrument), select('asset_class', 'Asset class', c.lookup('asset_class'), p.options?.asset_class ?? p.asset_class));
+      nodes.push(select('instrument', 'Instrument', c.lookup('instrument'), p.options?.instrument ?? p.instrument), select('asset_class', 'Asset class', c.lookup('asset_class'), p.options?.asset_class ?? p.asset_class),
+        h('p', { class: 'muted small', style: 'grid-column:1/-1;margin:0' }, 'The asset class decides how much counts as equity: Equity 100%, Hybrid your Settings figure, anything else 0%. If the fund is a mix, set its exact Equity share % after the import, under Accounts → Holdings → Edit.'));
       break;
     case 'value_conflict':
       nodes.push(select('choice', 'Which value?', [{ value: 'use_cas', label: `Use statement (${fmt.inr(p.cas_paise)})` }, { value: 'keep_manual', label: `Keep manual (${fmt.inr(p.manual_paise)})` }], p.options?.choice ?? 'use_cas'));
